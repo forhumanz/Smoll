@@ -8,7 +8,7 @@ const LINKS = [
 	{ href: "#faq", label: "Questions" },
 ];
 
-const SHOP_LINK = { href: "/shop", label: "Shop" };
+const SHOP_LINK = { href: "/clothes", label: "Clothes" };
 
 type SiteNavProps = {
 	// Prefix for the section links: "" on the landing page, "/" on other pages.
