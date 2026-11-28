@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { CloseIcon, MenuIcon } from "#/ui/icons";
 
 const LINKS = [
@@ -10,9 +10,20 @@ const LINKS = [
 
 const SHOP_LINK = { href: "/shop", label: "Shop" };
 
-// Sticky three-column navigation: wordmark, section links and shop action.
-export function SiteNav() {
+type SiteNavProps = {
+	// Prefix for the section links: "" on the landing page, "/" on other pages.
+	base?: string;
+	// Right-hand action. Defaults to the shop link.
+	action?: ReactNode;
+};
+
+// Sticky three-column navigation: wordmark, section links and a right-hand action.
+export function SiteNav({ base = "", action }: SiteNavProps) {
 	const [open, setOpen] = useState(false);
+	const sectionLinks = LINKS.map((link) => ({
+		...link,
+		href: `${base}${link.href}`,
+	}));
 
 	useEffect(() => {
 		if (!open) return;
@@ -27,7 +38,7 @@ export function SiteNav() {
 				<div className="flex items-center justify-between gap-x-4 rounded-nav bg-white/85 py-2.5 pr-2.5 pl-5 shadow-soft backdrop-blur-md lg:grid lg:grid-cols-[1fr_auto_1fr] lg:justify-stretch lg:gap-x-12">
 					<div className="flex items-center gap-x-10">
 						<a
-							href="#top"
+							href={`${base}#top`}
 							title="Home"
 							aria-label="Smoll, back to top"
 							className="text-[26px] leading-none font-bold tracking-tight text-heading"
@@ -42,7 +53,7 @@ export function SiteNav() {
 
 					<nav aria-label="Main" className="hidden lg:block">
 						<ul className="flex items-center">
-							{LINKS.map((link) => (
+							{sectionLinks.map((link) => (
 								<li key={link.href}>
 									<a
 										href={link.href}
@@ -61,12 +72,14 @@ export function SiteNav() {
 							aria-hidden="true"
 						/>
 						<div className="flex items-center gap-x-3 lg:gap-x-2">
-							<a
-								href={SHOP_LINK.href}
-								className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
-							>
-								{SHOP_LINK.label}
-							</a>
+							{action ?? (
+								<a
+									href={SHOP_LINK.href}
+									className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+								>
+									{SHOP_LINK.label}
+								</a>
+							)}
 							<button
 								type="button"
 								aria-expanded={open}
@@ -86,7 +99,7 @@ export function SiteNav() {
 						id="nav-menu"
 						className="animate-fade-up mt-2 flex flex-col rounded-nav bg-white p-2 shadow-lift lg:hidden"
 					>
-						{[...LINKS, SHOP_LINK].map((link) => (
+						{[...sectionLinks, SHOP_LINK].map((link) => (
 							<li key={link.href}>
 								<a
 									href={link.href}

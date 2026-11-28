@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { SiteNav } from "#/landing/site-nav";
 
 export const Route = createFileRoute("/shop")({
 	component: Shop,
@@ -20,20 +21,15 @@ const ITEMS = [
 function Shop() {
 	return (
 		<div className="flex min-h-dvh flex-col">
-			<header className="shell flex items-center justify-between gap-4 pt-6 pb-4">
-				<Link
-					to="/"
-					title="Home"
-					aria-label="Smoll, back to home"
-					className="text-[26px] leading-none font-bold tracking-tight text-heading"
-				>
-					Smoll
-				</Link>
-				<p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-heading shadow-soft">
-					{BALANCE}{" "}
-					<img src="/berries.png" alt="berries" className="h-5 w-auto" />
-				</p>
-			</header>
+			<SiteNav
+				base="/"
+				action={
+					<span className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-indigo-50 px-3 py-2 text-sm font-medium text-heading">
+						{BALANCE}{" "}
+						<img src="/berries.png" alt="berries" className="h-5 w-auto" />
+					</span>
+				}
+			/>
 
 			<main className="shell pt-8 pb-section">
 				<section aria-labelledby="shop-title" className="flex flex-col gap-4">
