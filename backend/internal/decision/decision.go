@@ -10,6 +10,7 @@ import (
 	crand "crypto/rand"
 	"fmt"
 	mrand "math/rand/v2"
+	"slices"
 	"sync"
 
 	"github.com/forhumanz/smoll/backend/internal/bandit"
@@ -36,18 +37,25 @@ func (e *ValidationError) Error() string {
 	return fmt.Sprintf("invalid %s: %s", e.Field, e.Message)
 }
 
-// ParamsStore gives the stored Beta parameters of one (user, context_key),
-// keyed by action ID. Actions without an entry start at the prior. The store
-// must be safe for concurrent use.
-type ParamsStore interface {
+// recentDecisionWindow is the number of a user's latest decisions whose
+// presented actions count as recently proposed.
+const recentDecisionWindow = 3
+
+// Store gives the decision service what it reads from storage. It must be safe
+// for concurrent use.
+type Store interface {
+	// Params returns the stored Beta parameters of one (user, context_key),
+	// keyed by action ID. Actions without an entry start at the prior.
 	Params(userID, contextKey string) (map[string]contracts.BetaParams, error)
+	// History returns the decisions of userID, most recent first.
+	History(userID string) ([]contracts.DecisionSummary, error)
 }
 
 // Service runs the decision pipeline. It is safe for concurrent use: the random
 // source of the sampler is guarded by mu.
 type Service struct {
 	completer shortlist.Completer
-	params    ParamsStore
+	store     Store
 
 	mu      sync.Mutex
 	sampler *bandit.Sampler
@@ -56,10 +64,10 @@ type Service struct {
 // NewService returns a Service. completer asks the LLM for the shortlist; nil
 // disables the LLM and every decision uses the deterministic fallback. rng
 // drives the Thompson draws; a seeded source makes demo decisions reproducible.
-func NewService(completer shortlist.Completer, params ParamsStore, rng *mrand.Rand) *Service {
+func NewService(completer shortlist.Completer, store Store, rng *mrand.Rand) *Service {
 	return &Service{
 		completer: completer,
-		params:    params,
+		store:     store,
 		sampler:   bandit.NewSampler(rng),
 	}
 }
@@ -75,22 +83,33 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 		return contracts.DecisionResponse{}, err
 	}
 	all := catalog.All()
-	admissible, err := admissibleActions(signals, req.PersonaID, all)
+	chosenPersona, err := requestPersona(req.PersonaID)
 	if err != nil {
 		return contracts.DecisionResponse{}, err
 	}
+	admissible := compatibility.Filter(signals, all).Admissible
 	byID := make(map[string]contracts.Action, len(admissible))
 	for _, a := range admissible {
 		byID[a.ID] = a
 	}
+	recent, err := s.recentActionIDs(req.UserID)
+	if err != nil {
+		return contracts.DecisionResponse{}, err
+	}
 
-	outcome, err := shortlist.Resolve(ctx, s.completer, signals, all, admissible)
+	outcome, err := shortlist.Resolve(ctx, s.completer, shortlist.Input{
+		Context:    signals,
+		Catalogue:  all,
+		Admissible: admissible,
+		Persona:    chosenPersona,
+		RecentIDs:  recent,
+	})
 	if err != nil {
 		return contracts.DecisionResponse{}, fmt.Errorf("resolve shortlist: %w", err)
 	}
 
 	contextKey := contextkey.Key(signals)
-	stored, err := s.params.Params(req.UserID, contextKey)
+	stored, err := s.store.Params(req.UserID, contextKey)
 	if err != nil {
 		return contracts.DecisionResponse{}, fmt.Errorf("load beta parameters: %w", err)
 	}
@@ -102,7 +121,7 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 			p = bandit.PriorParams()
 		}
 		betaBefore[id] = p
-		candidates = append(candidates, bandit.Candidate{ActionID: id, Params: p})
+		candidates = append(candidates, bandit.Candidate{ActionID: id, Category: primaryCategory(byID[id]), Params: p})
 	}
 
 	draws, err := s.draw(candidates)
@@ -147,15 +166,18 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 		PresentedActions: presented,
 		Reason:           reason,
 		Trace: contracts.DecisionTrace{
-			ContextKey:     contextKey,
-			LLMUsed:        outcome.LLMUsed,
-			FallbackReason: outcome.FallbackReason,
-			CandidateIDs:   outcome.Candidates,
-			ValidatedIDs:   outcome.Candidates,
-			RejectedIDs:    rejectedIDs(outcome.Rejected),
-			BetaBefore:     betaBefore,
-			Samples:        samples,
-			SelectedIDs:    selectedIDs,
+			ContextKey:        contextKey,
+			LLMUsed:           outcome.LLMUsed,
+			FallbackReason:    outcome.FallbackReason,
+			CandidateIDs:      outcome.Candidates,
+			ValidatedIDs:      outcome.Candidates,
+			LLMValidatedIDs:   outcome.LLMValidated,
+			FallbackFilledIDs: outcome.FallbackFilled,
+			RejectedIDs:       rejectedIDs(outcome.Rejected),
+			RecentActionIDs:   outcome.Recent,
+			BetaBefore:        betaBefore,
+			Samples:           samples,
+			SelectedIDs:       selectedIDs,
 		},
 	}, nil
 }
@@ -166,28 +188,45 @@ func (s *Service) draw(candidates []bandit.Candidate) ([]bandit.Draw, error) {
 	return s.sampler.ThompsonDraws(candidates)
 }
 
-// admissibleActions filters the catalogue by compatibility, then applies the
-// persona ordering when a persona is given. The persona's avoided actions are
-// removed, so neither the model nor the fallback can pick them.
-func admissibleActions(signals contracts.Context, personaID string, all []contracts.Action) ([]contracts.Action, error) {
-	admissible := compatibility.Filter(signals, all).Admissible
-	if personaID == "" {
-		return admissible, nil
+// recentActionIDs returns the distinct action IDs presented in the user's
+// latest decisions, most recent first.
+func (s *Service) recentActionIDs(userID string) ([]string, error) {
+	history, err := s.store.History(userID)
+	if err != nil {
+		return nil, fmt.Errorf("load recent decisions: %w", err)
 	}
-	p, ok := findPersona(personaID)
-	if !ok {
-		return nil, &ValidationError{Field: "persona_id", Message: fmt.Sprintf("unknown persona %q", personaID)}
-	}
-	return persona.Shape(p, admissible), nil
-}
-
-func findPersona(id string) (persona.Persona, bool) {
-	for _, p := range persona.All() {
-		if p.ID == id {
-			return p, true
+	var recent []string
+	for _, d := range history[:min(len(history), recentDecisionWindow)] {
+		for _, id := range d.Trace.SelectedIDs {
+			if !slices.Contains(recent, id) {
+				recent = append(recent, id)
+			}
 		}
 	}
-	return persona.Persona{}, false
+	return recent, nil
+}
+
+// requestPersona returns the persona of the request, nil when none was asked
+// for, or a *ValidationError for an unknown ID.
+func requestPersona(id string) (*persona.Persona, error) {
+	if id == "" {
+		return nil, nil
+	}
+	for _, p := range persona.All() {
+		if p.ID == id {
+			return &p, nil
+		}
+	}
+	return nil, &ValidationError{Field: "persona_id", Message: fmt.Sprintf("unknown persona %q", id)}
+}
+
+// primaryCategory is the first category of the action, the one the bandit's
+// diversity rule compares. It is empty when the action has none.
+func primaryCategory(a contracts.Action) string {
+	if len(a.Categories) == 0 {
+		return ""
+	}
+	return a.Categories[0]
 }
 
 // rejectedIDs lists the action IDs the validator removed from the LLM output.

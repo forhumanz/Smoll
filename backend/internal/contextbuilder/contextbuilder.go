@@ -23,7 +23,6 @@ var (
 	timeOfDayValues      = []string{"morning", "afternoon", "evening", "night"}
 	locationValues       = []string{"office", "home", "other"}
 	availabilityValues   = []string{"available", "busy"}
-	energyValues         = []string{"low", "medium", "high"}
 	recentActivityValues = []string{"none", "light", "moderate"}
 	yesNoValues          = []string{"yes", "no"}
 )
@@ -47,16 +46,10 @@ func Normalize(ctx contracts.Context) (contracts.Context, error) {
 	if out.Availability, err = normalizeEnum("availability", ctx.Availability, availabilityValues); err != nil {
 		return contracts.Context{}, err
 	}
-	if out.Energy, err = normalizeEnum("energy", ctx.Energy, energyValues); err != nil {
-		return contracts.Context{}, err
-	}
 	if out.RecentActivity, err = normalizeEnum("recent_activity", ctx.RecentActivity, recentActivityValues); err != nil {
 		return contracts.Context{}, err
 	}
 	if out.OutdoorAccess, err = normalizeEnum("outdoor_access", ctx.OutdoorAccess, yesNoValues); err != nil {
-		return contracts.Context{}, err
-	}
-	if out.CanStand, err = normalizeEnum("can_stand", ctx.CanStand, yesNoValues); err != nil {
 		return contracts.Context{}, err
 	}
 	if out.WithOtherPeople, err = normalizeEnum("with_other_people", ctx.WithOtherPeople, yesNoValues); err != nil {

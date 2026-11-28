@@ -23,11 +23,9 @@ func declaredContext() contracts.Context {
 		TimeOfDay:       contracts.Unknown,
 		Location:        contracts.Unknown,
 		Availability:    contracts.Unknown,
-		Energy:          "high",
 		RecentActivity:  contracts.Unknown,
 		OutdoorAccess:   "yes",
 		WithOtherPeople: "yes",
-		CanStand:        "yes",
 	}
 }
 

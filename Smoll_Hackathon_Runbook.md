@@ -478,17 +478,17 @@ Les tâches ci-dessous sont à assigner en fonction des disponibilités. Elles s
 - [x] T2.6 : Tests : JSON invalide, IDs inconnus, doublons, moins de 5, timeout.
 
 ### Phase 3 — orchestrateur/API
-- [ ] T3.1 : Implémenter service `Decision`.
-- [ ] T3.2 : `POST /api/decision`.
-- [ ] T3.3 : `POST /api/feedback`.
-- [ ] T3.4 : Persister la trace et les paramètres.
-- [ ] T3.5 : `GET /api/history`.
-- [ ] T3.6 : `GET /api/stats`.
-- [ ] T3.7 : Reset/seed mode démo.
+- [x] T3.1 : Implémenter service `Decision`.
+- [x] T3.2 : `POST /api/decision`.
+- [x] T3.3 : `POST /api/feedback`.
+- [x] T3.4 : Persister la trace et les paramètres (store mémoire, le fallback documenté ; PostgreSQL non fait).
+- [x] T3.5 : `GET /api/history`.
+- [x] T3.6 : `GET /api/stats`.
+- [x] T3.7 : Reset/seed mode démo.
 
 ### Phase 4 — intégration
-- [ ] T4.1 : Connecter le frontend au `/decision`.
-- [ ] T4.2 : Connecter feedbacks.
+- [x] T4.1 : Connecter le frontend au `/decision`.
+- [x] T4.2 : Connecter feedbacks.
 - [ ] T4.3 : Vérifier les contextes et personas.
 - [ ] T4.4 : Vérifier trace/history.
 - [ ] T4.5 : Tester fallback avec LLM désactivé.

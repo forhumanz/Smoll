@@ -139,3 +139,17 @@ func equalStrings(a, b []string) bool {
 	}
 	return true
 }
+
+func TestHistoryOrdersEqualTimestampsByInsertionNewestFirst(t *testing.T) {
+	s := NewMemory()
+	saveFor(t, s, "demo-alex", "zzz-first", testTime)
+	saveFor(t, s, "demo-alex", "aaa-second", testTime)
+
+	got, err := s.History("demo-alex")
+	if err != nil {
+		t.Fatalf("history: %v", err)
+	}
+	if len(got) != 2 || got[0].DecisionID != "aaa-second" || got[1].DecisionID != "zzz-first" {
+		t.Fatalf("history = %+v, want the later insertion first", got)
+	}
+}

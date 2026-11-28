@@ -24,18 +24,16 @@ type Action struct {
 }
 
 // Context holds the signals used by the decision pipeline. Allowed values for
-// time_of_day, location, availability, energy and recent_activity are listed
+// time_of_day, location, availability and recent_activity are listed
 // in docs/api-contract.md. Absent or unknown signals use Unknown.
 type Context struct {
 	TimeOfDay        string `json:"time_of_day"`
 	Location         string `json:"location"`
 	Availability     string `json:"availability"`
-	Energy           string `json:"energy"`
 	SedentaryMinutes *int   `json:"sedentary_minutes,omitempty"`
 	RecentActivity   string `json:"recent_activity"`
 	OutdoorAccess    string `json:"outdoor_access"`
 	WithOtherPeople  string `json:"with_other_people"`
-	CanStand         string `json:"can_stand"`
 }
 
 // DecisionRequest is the payload of POST /api/decision.
@@ -82,18 +80,38 @@ type FeedbackEvent struct {
 // DecisionTrace exposes the steps really executed by the engine. Feedback and
 // beta_after are populated when the trace is read after a feedback event;
 // they are absent from the immediate POST /api/decision response.
+//
+// Shortlist fields:
+//   - CandidateIDs and ValidatedIDs both hold the final shortlist: the five
+//     admissible action IDs given to the bandit, whoever supplied them.
+//   - LLMValidatedIDs lists the IDs of that shortlist that came from the LLM
+//     and passed validation, in the model's order.
+//   - FallbackFilledIDs lists the IDs of that shortlist added by the
+//     deterministic fallback.
+//   - RejectedIDs lists the LLM IDs removed by validation or because they were
+//     recently proposed.
+//   - RecentActionIDs lists the recently presented action IDs taken into
+//     account for this user, most recent first.
+//
+// LLMUsed is true only when the shortlist is exactly the five validated IDs
+// returned by the LLM (FallbackFilledIDs is empty). A shortlist completed by
+// the fallback, or produced without the LLM, has LLMUsed false and a
+// FallbackReason.
 type DecisionTrace struct {
-	ContextKey     string                `json:"context_key"`
-	LLMUsed        bool                  `json:"llm_used"`
-	FallbackReason string                `json:"fallback_reason,omitempty"`
-	CandidateIDs   []string              `json:"candidate_ids"`
-	ValidatedIDs   []string              `json:"validated_ids"`
-	RejectedIDs    []string              `json:"rejected_ids,omitempty"`
-	BetaBefore     map[string]BetaParams `json:"beta_before"`
-	Samples        map[string]float64    `json:"samples,omitempty"`
-	SelectedIDs    []string              `json:"selected_ids"`
-	Feedback       *FeedbackEvent        `json:"feedback,omitempty"`
-	BetaAfter      map[string]BetaParams `json:"beta_after,omitempty"`
+	ContextKey        string                `json:"context_key"`
+	LLMUsed           bool                  `json:"llm_used"`
+	FallbackReason    string                `json:"fallback_reason,omitempty"`
+	CandidateIDs      []string              `json:"candidate_ids"`
+	ValidatedIDs      []string              `json:"validated_ids"`
+	LLMValidatedIDs   []string              `json:"llm_validated_ids,omitempty"`
+	FallbackFilledIDs []string              `json:"fallback_filled_ids,omitempty"`
+	RejectedIDs       []string              `json:"rejected_ids,omitempty"`
+	RecentActionIDs   []string              `json:"recent_action_ids,omitempty"`
+	BetaBefore        map[string]BetaParams `json:"beta_before"`
+	Samples           map[string]float64    `json:"samples,omitempty"`
+	SelectedIDs       []string              `json:"selected_ids"`
+	Feedback          *FeedbackEvent        `json:"feedback,omitempty"`
+	BetaAfter         map[string]BetaParams `json:"beta_after,omitempty"`
 }
 
 // DecisionResponse is the payload of POST /api/decision.
@@ -118,6 +136,11 @@ type FeedbackRequest struct {
 type FeedbackAck struct {
 	DecisionID string        `json:"decision_id"`
 	Feedback   FeedbackEvent `json:"feedback"`
+}
+
+// ActionsResponse is the payload of GET /api/actions.
+type ActionsResponse struct {
+	Actions []Action `json:"actions"`
 }
 
 // DemoAck is the payload of POST /api/demo/reset and POST /api/demo/seed.
@@ -161,8 +184,8 @@ type StatsResponse struct {
 	Params []ActionStats `json:"params"`
 }
 
-// DemoOption identifies a selectable demo context or persona. The detailed
-// presets (3 contexts, 3 personas) are defined in Phase 1/3.
+// DemoOption identifies a selectable demo context or persona. The demo offers
+// the 3 contexts and 3 personas of the frontend simulation.
 type DemoOption struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`

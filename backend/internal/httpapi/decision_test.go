@@ -20,7 +20,6 @@ const validDecisionBody = `{
     "time_of_day": "afternoon",
     "sedentary_minutes": 90,
     "availability": "available",
-    "energy": "medium",
     "recent_activity": "none"
   }
 }`

@@ -18,12 +18,16 @@ import (
 // (user, context_key, action) entry.
 type Candidate struct {
 	ActionID string
+	// Category is the primary category of the action, used by the diversity
+	// rule of SelectPresented. Empty means unknown: it never conflicts.
+	Category string
 	Params   contracts.BetaParams
 }
 
 // Draw is the Thompson sample of one candidate.
 type Draw struct {
 	ActionID string
+	Category string
 	Theta    float64
 }
 
@@ -63,7 +67,7 @@ func (s *Sampler) ThompsonDraws(candidates []Candidate) ([]Draw, error) {
 		if err != nil {
 			return nil, fmt.Errorf("sample %s: %w", c.ActionID, err)
 		}
-		draws = append(draws, Draw{ActionID: c.ActionID, Theta: theta})
+		draws = append(draws, Draw{ActionID: c.ActionID, Category: c.Category, Theta: theta})
 	}
 	slices.SortStableFunc(draws, func(a, b Draw) int {
 		return cmp.Compare(b.Theta, a.Theta)

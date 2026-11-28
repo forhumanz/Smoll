@@ -13,7 +13,7 @@ import (
 )
 
 var _ Store = (*Memory)(nil)
-var _ decision.ParamsStore = (*Memory)(nil)
+var _ decision.Store = (*Memory)(nil)
 
 const testContextKey = "office|afternoon|medium"
 

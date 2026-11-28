@@ -43,16 +43,14 @@ func TestIntegrationResolveWithRealModel(t *testing.T) {
 		TimeOfDay:        "afternoon",
 		Location:         "office",
 		Availability:     "available",
-		Energy:           "medium",
 		SedentaryMinutes: intPtr(150),
 		RecentActivity:   "none",
 		OutdoorAccess:    "no",
 		WithOtherPeople:  "no",
-		CanStand:         "no",
 	}
 	admissible := compatibility.Filter(decision, catalog.All()).Admissible
 
-	got, err := Resolve(context.Background(), client, decision, catalog.All(), admissible)
+	got, err := Resolve(context.Background(), client, Input{Context: decision, Catalogue: catalog.All(), Admissible: admissible})
 	if err != nil {
 		t.Fatalf("Resolve() unexpected error: %v", err)
 	}

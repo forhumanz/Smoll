@@ -13,7 +13,6 @@ func unknownContext() contracts.Context {
 		TimeOfDay:       contracts.Unknown,
 		Location:        contracts.Unknown,
 		Availability:    contracts.Unknown,
-		Energy:          contracts.Unknown,
 		RecentActivity:  contracts.Unknown,
 		OutdoorAccess:   contracts.Unknown,
 		WithOtherPeople: contracts.Unknown,
@@ -28,13 +27,16 @@ func actionIDs(actions []contracts.Action) []string {
 	return ids
 }
 
-func TestFilterWithUnknownSignalsKeepsOnlyShortLowIntensityIndoorActions(t *testing.T) {
+func TestFilterWithUnknownSignalsKeepsOnlyIndoorActionsWithoutExternalNeeds(t *testing.T) {
 	result := Filter(unknownContext(), catalog.All())
 
 	want := []string{
 		"walk_short", "walk_window", "hallway_walk", "water_break", "coffee_walk",
-		"mobility_2m", "stretch_upper", "stretch_seated", "stretch_neck", "stand_up",
-		"posture_reset", "breathing_pause", "ankle_circles",
+		"mobility_2m", "stretch_upper", "stretch_lower", "stretch_seated", "stretch_neck",
+		"stand_up", "posture_reset", "breathing_pause", "march_on_spot", "calf_raises",
+		"sit_to_stand", "squats_gentle", "lunges_gentle", "dance_short", "ankle_circles",
+		"jumping_jacks", "high_knees", "wall_pushups", "shadow_boxing", "shoulder_rolls",
+		"wrist_stretch", "seated_twist", "slow_walk", "text_while_standing",
 	}
 	if got := actionIDs(result.Admissible); !slices.Equal(got, want) {
 		t.Errorf("admissible = %v\nwant %v", got, want)
@@ -48,23 +50,22 @@ func TestFilterWithDeclaredSignalsAddsOutdoorAndSocialActions(t *testing.T) {
 	ctx := unknownContext()
 	ctx.OutdoorAccess = "yes"
 	ctx.WithOtherPeople = "yes"
-	ctx.Energy = "high"
 
 	result := Filter(ctx, catalog.All())
 
 	for _, want := range []string{"walk_outdoor", "walk_social", "stand_social"} {
 		if !slices.Contains(actionIDs(result.Admissible), want) {
-			t.Errorf("%s should be admissible with outdoor, social, available and high energy", want)
+			t.Errorf("%s should be admissible with outdoor and social signals", want)
 		}
 	}
-	// Actions needing hands-free, standing space or stairs stay rejected.
-	for _, rejected := range []string{"walk_call", "squats_gentle", "stairs_easy"} {
+	// Actions needing hands-free or stairs stay rejected.
+	for _, rejected := range []string{"walk_call", "stairs_easy"} {
 		if slices.Contains(actionIDs(result.Admissible), rejected) {
 			t.Errorf("%s admitted without a declared signal", rejected)
 		}
 	}
-	if got := len(result.Admissible); got != 16 {
-		t.Errorf("admissible count = %d, want 16", got)
+	if got := len(result.Admissible); got != 35 {
+		t.Errorf("admissible count = %d, want 35", got)
 	}
 }
 
@@ -116,30 +117,12 @@ func TestFilterNeedsOtherPersonRequiresYes(t *testing.T) {
 	}
 }
 
-func TestFilterStandingActionRequiresCanStandYes(t *testing.T) {
-	standing := contracts.Action{
-		ID:          "standing",
-		Location:    []string{"indoors"},
-		Intensity:   "low",
-		Constraints: []string{"needs_standing_space"},
-	}
-
-	for value, want := range map[string]int{contracts.Unknown: 0, "no": 0, "yes": 1} {
-		ctx := unknownContext()
-		ctx.CanStand = value
-
-		if got := len(Filter(ctx, []contracts.Action{standing}).Admissible); got != want {
-			t.Errorf("can_stand=%q: admissible = %d, want %d", value, got, want)
-		}
-	}
-}
-
 func TestFilterRejectsUndeclaredConstraintsWithReason(t *testing.T) {
 	ctx := unknownContext()
 	ctx.WithOtherPeople = "yes"
 	ctx.OutdoorAccess = "yes"
 
-	for _, constraint := range []string{"needs_stairs", "needs_standing_space", "needs_hands_free", "something_unknown"} {
+	for _, constraint := range []string{"needs_stairs", "needs_hands_free", "something_unknown"} {
 		action := contracts.Action{ID: "a", Location: []string{"indoors"}, Constraints: []string{constraint}}
 
 		result := Filter(ctx, []contracts.Action{action})
@@ -152,38 +135,11 @@ func TestFilterRejectsUndeclaredConstraintsWithReason(t *testing.T) {
 	}
 }
 
-func TestFilterIntensityRequiresMediumOrHighEnergy(t *testing.T) {
+func TestFilterDoesNotGateActionsByIntensity(t *testing.T) {
 	medium := contracts.Action{ID: "medium", Location: []string{"indoors"}, Intensity: "medium"}
 
-	tests := []struct {
-		energy string
-		want   int
-	}{
-		{contracts.Unknown, 0},
-		{"low", 0},
-		{"medium", 1},
-		{"high", 1},
-	}
-	for _, tt := range tests {
-		ctx := unknownContext()
-		ctx.Energy = tt.energy
-
-		if got := len(Filter(ctx, []contracts.Action{medium}).Admissible); got != tt.want {
-			t.Errorf("energy=%q: admissible = %d, want %d", tt.energy, got, tt.want)
-		}
-	}
-}
-
-func TestFilterLowIntensityIgnoresEnergy(t *testing.T) {
-	low := contracts.Action{ID: "low", Location: []string{"indoors"}, Intensity: "low"}
-
-	for _, energy := range []string{contracts.Unknown, "low", "medium", "high"} {
-		ctx := unknownContext()
-		ctx.Energy = energy
-
-		if got := len(Filter(ctx, []contracts.Action{low}).Admissible); got != 1 {
-			t.Errorf("energy=%q: low intensity admissible = %d, want 1", energy, got)
-		}
+	if got := len(Filter(unknownContext(), []contracts.Action{medium}).Admissible); got != 1 {
+		t.Errorf("medium intensity with unknown signals: admissible = %d, want 1", got)
 	}
 }
 
@@ -198,7 +154,6 @@ func TestFilterRejectsActionRequiringEquipment(t *testing.T) {
 	ctx := unknownContext()
 	ctx.OutdoorAccess = "yes"
 	ctx.WithOtherPeople = "yes"
-	ctx.Energy = "high"
 
 	result := Filter(ctx, []contracts.Action{withChair})
 	if len(result.Admissible) != 0 {

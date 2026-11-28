@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/forhumanz/smoll/backend/internal/contracts"
 	"github.com/forhumanz/smoll/backend/internal/llm"
+	"github.com/forhumanz/smoll/backend/internal/persona"
 )
 
 // Reasons recorded in the decision trace when the LLM shortlist is not used
@@ -29,25 +31,54 @@ type Completer interface {
 	Complete(ctx context.Context, system, user string, schema json.RawMessage) (string, error)
 }
 
+// Input is everything a shortlist depends on for one decision.
+type Input struct {
+	// Context is the normalised decision context.
+	Context contracts.Context
+	// Catalogue is the full action catalogue, used to recognise unknown IDs.
+	Catalogue []contracts.Action
+	// Admissible are the actions compatible with the context, in catalogue
+	// order. The model sees all of them and chooses freely among them.
+	Admissible []contracts.Action
+	// Persona is the persona of the request. Nil when the request has none.
+	// The model gets its description; the deterministic fallback follows its
+	// preferred and avoided actions.
+	Persona *persona.Persona
+	// RecentIDs are the action IDs recently presented to this user, most recent
+	// first. The model is told about them. The fallback uses them only when
+	// fewer than Size other admissible actions are available.
+	RecentIDs []string
+}
+
 // Outcome is the shortlist used for the bandit, with the trace data for it.
 type Outcome struct {
 	// Candidates holds exactly Size distinct admissible action IDs.
 	Candidates []string
-	// LLMUsed is true when the model returned a response that passed validation.
+	// LLMUsed is true only when Candidates are exactly the Size validated IDs
+	// returned by the model, with nothing added by the fallback.
 	LLMUsed bool
 	// FallbackReason is empty when the model's shortlist was used unchanged.
 	FallbackReason string
 	// Explanation is the model's reason, only when its shortlist was used unchanged.
 	Explanation string
-	// Rejected lists the LLM IDs removed by validation.
+	// LLMValidated lists the Candidates that came from the model and passed
+	// validation, in the model's order.
+	LLMValidated []string
+	// FallbackFilled lists the Candidates added by the deterministic fallback.
+	FallbackFilled []string
+	// Rejected lists the model IDs removed by validation.
 	Rejected []Rejection
+	// Recent echoes Input.RecentIDs: the recently presented IDs taken into account.
+	Recent []string
 }
 
-// Complete returns Size distinct IDs: the valid LLM IDs first, in their order,
-// then the remaining admissible actions in catalogue order. valid must be
-// admissible; the caller guarantees it. It returns ErrNotEnoughCandidates when
-// admissible cannot supply Size IDs.
-func Complete(admissible []contracts.Action, valid []string) ([]string, error) {
+// Complete returns Size distinct IDs in a deterministic order: the valid model
+// IDs in the model's order, then the other admissible actions that are not
+// recent (in the order given), then the recent ones. Recent actions therefore
+// fill the shortlist only when too few others exist. valid must be admissible;
+// the caller guarantees it. It returns ErrNotEnoughCandidates when admissible
+// cannot supply Size IDs.
+func Complete(admissible []contracts.Action, valid, recent []string) ([]string, error) {
 	out := make([]string, 0, Size)
 	seen := make(map[string]bool, Size)
 	add := func(id string) {
@@ -59,8 +90,12 @@ func Complete(admissible []contracts.Action, valid []string) ([]string, error) {
 	for _, id := range valid {
 		add(id)
 	}
-	for _, a := range admissible {
-		add(a.ID)
+	for _, recentPass := range []bool{false, true} {
+		for _, a := range admissible {
+			if slices.Contains(recent, a.ID) == recentPass {
+				add(a.ID)
+			}
+		}
 	}
 	if len(out) < Size {
 		return nil, fmt.Errorf("%w: have %d, need %d", ErrNotEnoughCandidates, len(out), Size)
@@ -68,35 +103,57 @@ func Complete(admissible []contracts.Action, valid []string) ([]string, error) {
 	return out, nil
 }
 
+// fillOrder is the order in which the fallback takes actions: the persona's
+// preferred actions first, its avoided actions last. Without a persona it is
+// the order given.
+func fillOrder(in Input) []contracts.Action {
+	if in.Persona == nil {
+		return in.Admissible
+	}
+	shaped := persona.Shape(*in.Persona, in.Admissible)
+	for _, a := range in.Admissible {
+		if slices.Contains(in.Persona.Avoided, a.ID) {
+			shaped = append(shaped, a)
+		}
+	}
+	return shaped
+}
+
 // Resolve produces the shortlist for one decision. It asks the model when a
 // completer is available, validates the answer, and completes it with the
 // deterministic fallback when needed. A nil completer means the LLM is disabled.
 // Resolve returns an error only when fewer than Size admissible actions exist.
-func Resolve(ctx context.Context, completer Completer, decision contracts.Context, catalogue, admissible []contracts.Action) (Outcome, error) {
-	user, err := UserMessage(decision, admissible)
+func Resolve(ctx context.Context, completer Completer, in Input) (Outcome, error) {
+	user, err := UserMessage(in)
 	if err != nil {
 		return Outcome{}, err
 	}
 	if completer == nil {
-		return fallbackOutcome(admissible, ReasonLLMDisabled)
+		return fallbackOutcome(in, ReasonLLMDisabled)
 	}
 
 	raw, err := completer.Complete(ctx, SystemPrompt, user, OutputSchema)
 	if err != nil {
-		return fallbackOutcome(admissible, llmErrorReason(err))
+		return fallbackOutcome(in, llmErrorReason(err))
 	}
 
-	result, err := Validate([]byte(raw), catalogue, admissible)
+	result, err := Validate([]byte(raw), in.Catalogue, in.Admissible)
 	if err != nil {
-		return fallbackOutcome(admissible, ReasonInvalidResponse)
+		return fallbackOutcome(in, ReasonInvalidResponse)
 	}
 
-	ids, err := Complete(admissible, result.Valid)
+	ids, err := Complete(fillOrder(in), result.Valid, in.RecentIDs)
 	if err != nil {
 		return Outcome{}, err
 	}
-	out := Outcome{Candidates: ids, LLMUsed: true, Rejected: result.Rejected}
-	if len(result.Valid) == Size {
+	out := Outcome{Candidates: ids, LLMValidated: result.Valid, Rejected: result.Rejected, Recent: in.RecentIDs}
+	for _, id := range ids {
+		if !slices.Contains(result.Valid, id) {
+			out.FallbackFilled = append(out.FallbackFilled, id)
+		}
+	}
+	if len(out.FallbackFilled) == 0 {
+		out.LLMUsed = true
 		out.Explanation = result.Explanation
 	} else {
 		out.FallbackReason = ReasonPartialResponse
@@ -104,12 +161,12 @@ func Resolve(ctx context.Context, completer Completer, decision contracts.Contex
 	return out, nil
 }
 
-func fallbackOutcome(admissible []contracts.Action, reason string) (Outcome, error) {
-	ids, err := Complete(admissible, nil)
+func fallbackOutcome(in Input, reason string) (Outcome, error) {
+	ids, err := Complete(fillOrder(in), nil, in.RecentIDs)
 	if err != nil {
 		return Outcome{}, err
 	}
-	return Outcome{Candidates: ids, FallbackReason: reason}, nil
+	return Outcome{Candidates: ids, FallbackFilled: ids, FallbackReason: reason, Recent: in.RecentIDs}, nil
 }
 
 func llmErrorReason(err error) string {

@@ -72,7 +72,7 @@ func run() error {
 	)
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.NewRouter(httpapi.Deps{Decisions: decisions, Store: memory, DemoMode: cfg.DemoMode}),
+		Handler:           httpapi.NewRouter(httpapi.Deps{Decisions: decisions, Store: memory, DemoMode: cfg.DemoMode, AllowedOrigins: cfg.AllowedOrigins}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

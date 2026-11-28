@@ -19,6 +19,7 @@ type modelKey struct {
 
 // decisionRecord is one stored decision.
 type decisionRecord struct {
+	seq       uint64
 	userID    string
 	createdAt time.Time
 	response  contracts.DecisionResponse
@@ -27,6 +28,7 @@ type decisionRecord struct {
 // Memory is an in-memory Store. Data is lost when the process stops.
 type Memory struct {
 	mu        sync.Mutex
+	nextSeq   uint64
 	params    map[modelKey]map[string]contracts.BetaParams
 	decisions map[string]*decisionRecord
 }
@@ -53,7 +55,9 @@ func (m *Memory) SaveDecision(userID string, resp contracts.DecisionResponse, cr
 	if _, exists := m.decisions[resp.DecisionID]; exists {
 		return fmt.Errorf("decision %q: already stored", resp.DecisionID)
 	}
+	m.nextSeq++
 	m.decisions[resp.DecisionID] = &decisionRecord{
+		seq:       m.nextSeq,
 		userID:    userID,
 		createdAt: createdAt,
 		response:  resp,

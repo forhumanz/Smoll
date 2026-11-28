@@ -5,6 +5,14 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	ApiError,
+	type DecisionResponse,
+	fetchStats,
+	requestDecision,
+	sendFeedback,
+} from "#/lib/api";
+import { buildDecisionRequest, DEMO_USER_ID } from "./decision-request";
 
 type Nudge = {
 	id: string;
@@ -71,53 +79,36 @@ type PersonaId = (typeof PERSONAS)[number]["id"];
 
 const INACTIVITY_STOPS = [60, 90, 120, 180] as const;
 
-const nudges: Nudge[] = [
-	{
-		id: "desk",
-		context: "52 min sitting",
+// The notification of a decision: a question naming the two presented actions,
+// which are also its buttons. The model's own explanation (decision.reason) is
+// not shown: it is written for the trace, not for the user.
+function nudgeFromDecision(decision: DecisionResponse, minutes: number): Nudge {
+	const [first, second] = decision.presented_actions;
+	return {
+		id: decision.decision_id,
+		context: `${minutes} min sitting`,
 		tone: "#2aa79c",
 		title: "Smoll",
 		time: "now",
-		body: "Your coffee is 40 steps away. We will keep it warm until you are back.",
-		actions: ["Go", "In 5 min"],
-	},
-	{
-		id: "lunch",
-		context: "Lunch is over",
-		tone: "#ff9359",
-		title: "Smoll",
-		time: "now",
-		body: "123 steps since noon. The walk to the window will do you good.",
-		actions: ["Walk", "Later"],
-	},
-	{
-		id: "sun",
-		context: "18° · clear sky",
-		tone: "#ffb619",
-		title: "Smoll",
-		time: "now",
-		body: "The light is nice right now. 90 seconds outside, then you come back in.",
-		actions: ["Go out", "Not now"],
-	},
-	{
-		id: "music",
-		context: "Playlist paused",
-		tone: "#5c59f3",
-		title: "Smoll",
-		time: "now",
-		body: "Your favourite track is waiting. Walk a little and we will start it together.",
-		actions: ["Play", "Keep quiet"],
-	},
-	{
-		id: "meeting",
-		context: "Meeting over",
-		tone: "#0a70ff",
-		title: "Smoll",
-		time: "now",
-		body: "You have three minutes before the next call. Shake your legs on the spot.",
-		actions: ["Let's go", "Skip"],
-	},
-];
+		body: `Time to move a little: ${first.title} or ${second.title}?`,
+		actions: [first.title, second.title],
+	};
+}
+
+function errorMessage(error: unknown): string {
+	return error instanceof ApiError
+		? error.message
+		: "Something went wrong. Try again.";
+}
+
+// One line telling where the five candidates came from (trace.llm_used and
+// trace.fallback_reason), so a fallback is never mistaken for the LLM.
+function shortlistSource(trace: DecisionResponse["trace"]): string {
+	const source = trace.llm_used
+		? "LLM shortlist"
+		: `Fallback shortlist (${trace.fallback_reason ?? "no reason given"})`;
+	return `${source} · ${trace.context_key}`;
+}
 
 const glyph = (
 	<svg
@@ -340,10 +331,12 @@ const appDefs: { label: string; color: string; glyph: ReactNode }[] = [
 // One notification, with its two possible actions.
 function NotificationCard({
 	item,
-	onDismiss,
+	busy,
+	onAction,
 }: {
 	item: CardItem;
-	onDismiss: () => void;
+	busy: boolean;
+	onAction: (index: 0 | 1) => void;
 }) {
 	const { nudge } = item;
 	return (
@@ -364,14 +357,16 @@ function NotificationCard({
 					<button
 						type="button"
 						className="cta-btn cta-btn--small"
-						onClick={onDismiss}
+						disabled={busy}
+						onClick={() => onAction(0)}
 					>
 						{nudge.actions[0]}
 					</button>
 					<button
 						type="button"
 						className="cta-btn cta-btn--small cta-btn--secondary"
-						onClick={onDismiss}
+						disabled={busy}
+						onClick={() => onAction(1)}
 					>
 						{nudge.actions[1]}
 					</button>
@@ -388,12 +383,18 @@ export function usePhoneSimulation() {
 	const [banner, setBanner] = useState<CardItem | null>(null);
 	const [contextId, setContextId] = useState<ContextId>("office");
 	const [personaId, setPersonaId] = useState<PersonaId>("intense");
-	const [detected, setDetected] = useState(false);
+	const [decision, setDecision] = useState<DecisionResponse | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [result, setResult] = useState<string | null>(null);
 	const [inactivityMinutes, setInactivityMinutes] =
 		useState<(typeof INACTIVITY_STOPS)[number]>(60);
 
 	const bannerTimer = useRef<number | null>(null);
 	const keyCounter = useRef(0);
+	// Identifies the latest request, so an answer that arrives after the controls
+	// changed is ignored.
+	const requestId = useRef(0);
 	const modeRef = useRef<"lock" | "home">("lock");
 	const phoneRef = useRef<HTMLDivElement>(null);
 	const context = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
@@ -433,33 +434,106 @@ export function usePhoneSimulation() {
 		bump();
 	};
 
-	const runInactivity = () => {
+	const clearNotifications = () => {
 		setCards([]);
 		setBanner(null);
 		if (bannerTimer.current !== null) window.clearTimeout(bannerTimer.current);
-		switchMode("lock");
-		deliver(nudges[0]);
-		setDetected(true);
 	};
 
-	const dismissCard = (key: number) =>
-		setCards((previous) => previous.filter((item) => item.key !== key));
+	// Starts again from the controls: forgets the decision and what it showed.
+	const resetScene = () => {
+		requestId.current += 1;
+		clearNotifications();
+		setDecision(null);
+		setBusy(false);
+		setError(null);
+		setResult(null);
+	};
 
-	const dismissBanner = () => setBanner(null);
+	const runInactivity = async () => {
+		resetScene();
+		const id = requestId.current;
+		switchMode("lock");
+		setBusy(true);
+		try {
+			const next = await requestDecision(
+				buildDecisionRequest(contextId, personaId, inactivityMinutes),
+			);
+			if (id !== requestId.current) return;
+			setDecision(next);
+			deliver(nudgeFromDecision(next, inactivityMinutes));
+		} catch (failure) {
+			if (id !== requestId.current) return;
+			setError(errorMessage(failure));
+		} finally {
+			if (id === requestId.current) setBusy(false);
+		}
+	};
 
 	const setContext = (id: ContextId) => {
 		setContextId(id);
-		setDetected(false);
+		resetScene();
 	};
 	const setPersona = (id: PersonaId) => {
 		setPersonaId(id);
-		setDetected(false);
+		resetScene();
 	};
 
-	const chooseActivity = () => {
-		setCards([]);
-		setBanner(null);
-		setDetected(false);
+	// Sends the user's answer to POST /api/feedback. An action button reports
+	// that the action was done ("completed"); Decline names no action, so the API
+	// records it without changing any parameter.
+	const answer = async (response: "completed" | "declined", index?: 0 | 1) => {
+		if (!decision) return;
+		const action =
+			index === undefined ? undefined : decision.presented_actions[index];
+		const id = ++requestId.current;
+		setBusy(true);
+		setError(null);
+		try {
+			await sendFeedback({
+				decision_id: decision.decision_id,
+				response,
+				selected_action_id: action?.id,
+			});
+		} catch (failure) {
+			if (id === requestId.current) {
+				setError(errorMessage(failure));
+				setBusy(false);
+			}
+			return;
+		}
+		if (id !== requestId.current) return;
+
+		clearNotifications();
+		setDecision(null);
+		if (!action || response === "declined") {
+			setResult("Declined. No parameter changed: no action was named.");
+			setBusy(false);
+			return;
+		}
+		setResult(`Done: ${action.title}.`);
+		try {
+			const stats = await fetchStats(DEMO_USER_ID);
+			if (id !== requestId.current) return;
+			const entry = stats.find(
+				(p) =>
+					p.context_key === decision.trace.context_key &&
+					p.action_id === action.id,
+			);
+			if (entry) {
+				setResult(
+					`Done: ${action.title}. Learned for ${entry.context_key}: alpha ${entry.alpha}, beta ${entry.beta}.`,
+				);
+			}
+		} catch (failure) {
+			if (id === requestId.current) {
+				setError(
+					`Answer recorded, but the stats failed: ${errorMessage(failure)}`,
+				);
+			}
+		} finally {
+			if (id === requestId.current) setBusy(false);
+		}
 	};
 
 	return {
@@ -469,7 +543,10 @@ export function usePhoneSimulation() {
 		clock,
 		contextId,
 		personaId,
-		detected,
+		decision,
+		busy,
+		error,
+		result,
 		inactivityMinutes,
 		phoneRef,
 		switchMode,
@@ -477,9 +554,7 @@ export function usePhoneSimulation() {
 		setPersona,
 		setInactivityMinutes,
 		runInactivity,
-		chooseActivity,
-		dismissCard,
-		dismissBanner,
+		answer,
 	};
 }
 
@@ -487,8 +562,7 @@ type PhoneState = ReturnType<typeof usePhoneSimulation>;
 
 // The standalone iPhone mockup: lock screen and home screen.
 export function PhoneSimulation({ state }: { state: PhoneState }) {
-	const { mode, cards, banner, clock, phoneRef, dismissCard, dismissBanner } =
-		state;
+	const { mode, cards, banner, clock, busy, phoneRef, answer } = state;
 
 	return (
 		<div className="phone-simulation">
@@ -579,7 +653,8 @@ export function PhoneSimulation({ state }: { state: PhoneState }) {
 											<NotificationCard
 												key={item.key}
 												item={item}
-												onDismiss={() => dismissCard(item.key)}
+												busy={busy}
+												onAction={(index) => answer("completed", index)}
 											/>
 										))}
 									</div>
@@ -622,7 +697,11 @@ export function PhoneSimulation({ state }: { state: PhoneState }) {
 								<div className="wallpaper wallpaper--home" />
 								<div className="banner-slot" aria-live="polite">
 									{banner && (
-										<NotificationCard item={banner} onDismiss={dismissBanner} />
+										<NotificationCard
+											item={banner}
+											busy={busy}
+											onAction={(index) => answer("completed", index)}
+										/>
 									)}
 								</div>
 								<div className="app-grid">
@@ -726,13 +805,16 @@ export function PhoneControls({ state }: { state: PhoneState }) {
 	const {
 		contextId,
 		personaId,
-		detected,
+		decision,
+		busy,
+		error,
+		result,
 		inactivityMinutes,
 		setContext,
 		setPersona,
 		setInactivityMinutes,
 		runInactivity,
-		chooseActivity,
+		answer,
 	} = state;
 	const inactivityIndex = INACTIVITY_STOPS.indexOf(inactivityMinutes);
 	const context = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
@@ -792,7 +874,7 @@ export function PhoneControls({ state }: { state: PhoneState }) {
 						Phone
 					</h3>
 					<div className="mt-5">
-						{detected ? (
+						{decision ? (
 							<div
 								key="choices"
 								className="animate-fade-up grid grid-cols-2 gap-2"
@@ -800,21 +882,24 @@ export function PhoneControls({ state }: { state: PhoneState }) {
 								<button
 									type="button"
 									className="btn btn-light w-full"
-									onClick={chooseActivity}
+									disabled={busy}
+									onClick={() => answer("completed", 0)}
 								>
-									Activity 1
+									{decision.presented_actions[0].title}
 								</button>
 								<button
 									type="button"
 									className="btn btn-light w-full"
-									onClick={chooseActivity}
+									disabled={busy}
+									onClick={() => answer("completed", 1)}
 								>
-									Activity 2
+									{decision.presented_actions[1].title}
 								</button>
 								<button
 									type="button"
 									className="btn col-span-2 w-full bg-bad text-white hover:brightness-95"
-									onClick={chooseActivity}
+									disabled={busy}
+									onClick={() => answer("declined")}
 								>
 									Decline
 								</button>
@@ -824,9 +909,10 @@ export function PhoneControls({ state }: { state: PhoneState }) {
 								<button
 									type="button"
 									className="btn btn-primary w-full"
+									disabled={busy}
 									onClick={runInactivity}
 								>
-									Detect inactivity
+									{busy ? "Asking the engine…" : "Detect inactivity"}
 								</button>
 								<div className="mt-4">
 									<div className="flex items-baseline justify-between gap-2 px-1">
@@ -861,6 +947,20 @@ export function PhoneControls({ state }: { state: PhoneState }) {
 								</div>
 							</div>
 						)}
+					</div>
+					<div
+						className="mt-3 space-y-1 px-1 text-sm leading-5"
+						aria-live="polite"
+					>
+						{error && (
+							<p role="alert" className="text-bad">
+								{error}
+							</p>
+						)}
+						{decision && (
+							<p className="text-caption">{shortlistSource(decision.trace)}</p>
+						)}
+						{result && <p className="text-caption">{result}</p>}
 					</div>
 				</section>
 			</div>

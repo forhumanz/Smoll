@@ -14,12 +14,10 @@ func validContext() contracts.Context {
 		TimeOfDay:        "afternoon",
 		Location:         "office",
 		Availability:     "available",
-		Energy:           "medium",
 		SedentaryMinutes: intPtr(90),
 		RecentActivity:   "none",
 		OutdoorAccess:    "yes",
 		WithOtherPeople:  "no",
-		CanStand:         "yes",
 	}
 }
 
@@ -31,7 +29,7 @@ func TestNormalizeAcceptsValidContext(t *testing.T) {
 		t.Fatalf("Normalize() unexpected error: %v", err)
 	}
 	if got.TimeOfDay != "afternoon" || got.Location != "office" ||
-		got.Availability != "available" || got.Energy != "medium" ||
+		got.Availability != "available" ||
 		got.RecentActivity != "none" || got.OutdoorAccess != "yes" ||
 		got.WithOtherPeople != "no" {
 		t.Errorf("Normalize() changed valid values: %+v", got)
@@ -46,11 +44,9 @@ func TestNormalizeMapsEmptyAndUnknownToUnknown(t *testing.T) {
 		TimeOfDay:       "",
 		Location:        contracts.Unknown,
 		Availability:    "",
-		Energy:          contracts.Unknown,
 		RecentActivity:  "",
 		OutdoorAccess:   "",
 		WithOtherPeople: contracts.Unknown,
-		CanStand:        contracts.Unknown,
 	}
 
 	got, err := Normalize(in)
@@ -61,11 +57,9 @@ func TestNormalizeMapsEmptyAndUnknownToUnknown(t *testing.T) {
 		"time_of_day":       got.TimeOfDay,
 		"location":          got.Location,
 		"availability":      got.Availability,
-		"energy":            got.Energy,
 		"recent_activity":   got.RecentActivity,
 		"outdoor_access":    got.OutdoorAccess,
 		"with_other_people": got.WithOtherPeople,
-		"can_stand":         got.CanStand,
 	} {
 		if value != contracts.Unknown {
 			t.Errorf("%s = %q, want %q", name, value, contracts.Unknown)
@@ -111,11 +105,6 @@ func TestNormalizeRejectsInvalidValues(t *testing.T) {
 			wantField: "availability",
 		},
 		{
-			name:      "unknown energy",
-			mutate:    func(c *contracts.Context) { c.Energy = "very high" },
-			wantField: "energy",
-		},
-		{
 			name:      "unknown recent_activity",
 			mutate:    func(c *contracts.Context) { c.RecentActivity = "running" },
 			wantField: "recent_activity",
@@ -139,11 +128,6 @@ func TestNormalizeRejectsInvalidValues(t *testing.T) {
 			name:      "with_other_people not yes/no",
 			mutate:    func(c *contracts.Context) { c.WithOtherPeople = "sometimes" },
 			wantField: "with_other_people",
-		},
-		{
-			name:      "can_stand not yes/no",
-			mutate:    func(c *contracts.Context) { c.CanStand = "maybe" },
-			wantField: "can_stand",
 		},
 	}
 

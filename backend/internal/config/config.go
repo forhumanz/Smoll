@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -15,6 +16,8 @@ const (
 	// claude-opus); the full Anthropic ID claude-haiku-5-5 is not available there.
 	defaultLLMModel   = "claude-haiku"
 	defaultLLMTimeout = 10 * time.Second
+	// defaultAllowedOrigin is the local frontend dev server (pnpm dev, port 3000).
+	defaultAllowedOrigin = "http://localhost:3000"
 )
 
 // Config holds the runtime settings of the API.
@@ -31,6 +34,10 @@ type Config struct {
 	LLMTimeout time.Duration
 	// DemoMode enables the demo reset and seed routes. It is off by default.
 	DemoMode bool
+	// AllowedOrigins are the browser origins allowed to call the API (CORS).
+	// They come from CORS_ALLOWED_ORIGINS, a comma-separated list; unset means
+	// the local frontend dev server only.
+	AllowedOrigins []string
 }
 
 // Load reads the configuration from environment variables. An unset PORT falls
@@ -66,12 +73,23 @@ func loadFrom(getenv func(string) string) (Config, error) {
 		demoMode = parsed
 	}
 
+	origins := []string{defaultAllowedOrigin}
+	if raw := getenv("CORS_ALLOWED_ORIGINS"); raw != "" {
+		origins = origins[:0]
+		for _, o := range strings.Split(raw, ",") {
+			if o = strings.TrimSpace(o); o != "" {
+				origins = append(origins, o)
+			}
+		}
+	}
+
 	return Config{
-		Port:       port,
-		LLMBaseURL: getenv("HACKATHON_AI_BASE_URL"),
-		LLMAPIKey:  getenv("HACKATHON_AI_KEY"),
-		LLMModel:   model,
-		LLMTimeout: defaultLLMTimeout,
-		DemoMode:   demoMode,
+		Port:           port,
+		LLMBaseURL:     getenv("HACKATHON_AI_BASE_URL"),
+		LLMAPIKey:      getenv("HACKATHON_AI_KEY"),
+		LLMModel:       model,
+		LLMTimeout:     defaultLLMTimeout,
+		DemoMode:       demoMode,
+		AllowedOrigins: origins,
 	}, nil
 }

@@ -14,14 +14,42 @@ import (
 	"github.com/forhumanz/smoll/backend/internal/compatibility"
 	"github.com/forhumanz/smoll/backend/internal/contextbuilder"
 	"github.com/forhumanz/smoll/backend/internal/contracts"
+	"github.com/forhumanz/smoll/backend/internal/persona"
 	"github.com/forhumanz/smoll/backend/internal/shortlist"
 )
 
-// memoryParams is an in-test ParamsStore keyed by "userID|contextKey".
+// memoryParams is an in-test Store keyed by "userID|contextKey". It has no history.
 type memoryParams map[string]map[string]contracts.BetaParams
 
 func (m memoryParams) Params(userID, contextKey string) (map[string]contracts.BetaParams, error) {
 	return m[userID+"|"+contextKey], nil
+}
+
+func (m memoryParams) History(string) ([]contracts.DecisionSummary, error) {
+	return nil, nil
+}
+
+// withHistory is an in-test Store with a fixed history, most recent first.
+type withHistory struct {
+	memoryParams
+	decisions []contracts.DecisionSummary
+}
+
+func (h withHistory) History(string) ([]contracts.DecisionSummary, error) {
+	return h.decisions, nil
+}
+
+// presentedIn builds a history entry that presented the given actions.
+func presentedIn(ids ...string) contracts.DecisionSummary {
+	return contracts.DecisionSummary{Trace: contracts.DecisionTrace{SelectedIDs: ids}}
+}
+
+func findPersona(id string) (persona.Persona, bool) {
+	p, err := requestPersona(id)
+	if err != nil || p == nil {
+		return persona.Persona{}, false
+	}
+	return *p, true
 }
 
 // fakeCompleter is a shortlist.Completer that returns a canned answer and
@@ -47,7 +75,7 @@ func llmAnswer(t *testing.T, ids []string, reason string) string {
 	return string(raw)
 }
 
-func newTestService(completer shortlist.Completer, params ParamsStore) *Service {
+func newTestService(completer shortlist.Completer, params Store) *Service {
 	return NewService(completer, params, mrand.New(mrand.NewPCG(1, 2)))
 }
 
@@ -57,12 +85,10 @@ func officeAfternoon() contracts.Context {
 		Location:         "office",
 		TimeOfDay:        "afternoon",
 		Availability:     "available",
-		Energy:           "medium",
 		SedentaryMinutes: &minutes,
 		RecentActivity:   "none",
 		OutdoorAccess:    contracts.Unknown,
 		WithOtherPeople:  contracts.Unknown,
-		CanStand:         "yes",
 	}
 }
 
@@ -135,6 +161,10 @@ func TestDecideWithoutLLMUsesTracedFallback(t *testing.T) {
 	if got.Reason != defaultReason {
 		t.Fatalf("reason = %q, want %q", got.Reason, defaultReason)
 	}
+	if len(got.Trace.LLMValidatedIDs) != 0 || !slices.Equal(got.Trace.FallbackFilledIDs, got.CandidateActions) {
+		t.Fatalf("llm_validated_ids = %v, fallback_filled_ids = %v, want none and all candidates",
+			got.Trace.LLMValidatedIDs, got.Trace.FallbackFilledIDs)
+	}
 }
 
 func TestDecideTraceExposesTheStepsRun(t *testing.T) {
@@ -186,6 +216,10 @@ func TestDecideUsesValidLLMShortlist(t *testing.T) {
 	if got.Trace.RejectedIDs != nil {
 		t.Fatalf("rejected_ids = %v, want none", got.Trace.RejectedIDs)
 	}
+	if !slices.Equal(got.Trace.LLMValidatedIDs, chosen) || len(got.Trace.FallbackFilledIDs) != 0 {
+		t.Fatalf("llm_validated_ids = %v, fallback_filled_ids = %v, want %v and none",
+			got.Trace.LLMValidatedIDs, got.Trace.FallbackFilledIDs, chosen)
+	}
 }
 
 func TestDecideCompletesPartialLLMShortlistAndTracesRejections(t *testing.T) {
@@ -199,12 +233,18 @@ func TestDecideCompletesPartialLLMShortlistAndTracesRejections(t *testing.T) {
 	if len(got.CandidateActions) != shortlist.Size || slices.Contains(got.CandidateActions, "invented_action") {
 		t.Fatalf("candidates = %v, want 5 real actions", got.CandidateActions)
 	}
-	if !got.Trace.LLMUsed || got.Trace.FallbackReason != shortlist.ReasonPartialResponse {
-		t.Fatalf("llm_used = %v, fallback_reason = %q, want true and %q",
+	if got.Trace.LLMUsed || got.Trace.FallbackReason != shortlist.ReasonPartialResponse {
+		t.Fatalf("llm_used = %v, fallback_reason = %q, want false and %q: a completed shortlist is not an intact LLM shortlist",
 			got.Trace.LLMUsed, got.Trace.FallbackReason, shortlist.ReasonPartialResponse)
 	}
 	if !slices.Equal(got.Trace.RejectedIDs, []string{"invented_action"}) {
 		t.Fatalf("rejected_ids = %v, want [invented_action]", got.Trace.RejectedIDs)
+	}
+	if !slices.Equal(got.Trace.LLMValidatedIDs, adm[:4]) {
+		t.Fatalf("llm_validated_ids = %v, want %v", got.Trace.LLMValidatedIDs, adm[:4])
+	}
+	if want := []string{adm[4]}; !slices.Equal(got.Trace.FallbackFilledIDs, want) {
+		t.Fatalf("fallback_filled_ids = %v, want %v", got.Trace.FallbackFilledIDs, want)
 	}
 }
 
@@ -271,7 +311,7 @@ func TestDecideAppliesPersonaAvoidance(t *testing.T) {
 	}
 }
 
-func TestPersonaAvoidedActionsAreHiddenFromTheLLM(t *testing.T) {
+func TestPersonaIsDefinedToTheLLMAndDoesNotRestrictItsChoice(t *testing.T) {
 	calm, _ := findPersona("calm")
 	adm := admissibleIDs(t, officeAfternoon())
 	var avoided string
@@ -284,9 +324,8 @@ func TestPersonaAvoidedActionsAreHiddenFromTheLLM(t *testing.T) {
 	if avoided == "" {
 		t.Skip("no action avoided by calm is admissible in this context")
 	}
-	// The model tries to propose an action the persona avoids.
 	answer := []string{avoided, adm[0], adm[1], adm[2], adm[3]}
-	completer := &fakeCompleter{answer: llmAnswer(t, answer, "Inclut une action évitée.")}
+	completer := &fakeCompleter{answer: llmAnswer(t, answer, "Une phrase.")}
 	svc := newTestService(completer, memoryParams{})
 
 	got := decide(t, svc, contracts.DecisionRequest{
@@ -295,14 +334,14 @@ func TestPersonaAvoidedActionsAreHiddenFromTheLLM(t *testing.T) {
 		Context:   officeAfternoon(),
 	})
 
-	if strings.Contains(completer.user, `"id":"`+avoided+`"`) {
-		t.Fatalf("the model was offered %q, which persona calm avoids", avoided)
+	if !strings.Contains(completer.user, `"id":"`+avoided+`"`) {
+		t.Fatalf("the model was not offered %q, an admissible action", avoided)
 	}
-	if slices.Contains(got.CandidateActions, avoided) {
-		t.Fatalf("candidates %v contain %q, avoided by persona calm", got.CandidateActions, avoided)
+	if !strings.Contains(completer.user, calm.Description) {
+		t.Fatalf("the model was not given the definition of persona calm: %s", completer.user)
 	}
-	if !slices.Contains(got.Trace.RejectedIDs, avoided) {
-		t.Fatalf("rejected_ids = %v, want %q rejected", got.Trace.RejectedIDs, avoided)
+	if !slices.Equal(got.CandidateActions, answer) || !got.Trace.LLMUsed {
+		t.Fatalf("candidates = %v llm_used = %v, want the model's own choice %v", got.CandidateActions, got.Trace.LLMUsed, answer)
 	}
 }
 
@@ -339,5 +378,136 @@ func TestDecideRejectsInvalidContext(t *testing.T) {
 	var cerr *contextbuilder.ValidationError
 	if !errors.As(err, &cerr) {
 		t.Fatalf("err = %v, want a context validation error", err)
+	}
+}
+
+func TestDecideDemotesRecentlyPresentedActionsInTheFallback(t *testing.T) {
+	adm := admissibleIDs(t, officeAfternoon())
+	store := withHistory{decisions: []contracts.DecisionSummary{presentedIn(adm[0], adm[1])}}
+	svc := newTestService(nil, store)
+
+	got := decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", Context: officeAfternoon()})
+
+	if want := adm[2 : 2+shortlist.Size]; !slices.Equal(got.CandidateActions, want) {
+		t.Fatalf("candidates = %v, want the first non-recent actions %v", got.CandidateActions, want)
+	}
+	if want := []string{adm[0], adm[1]}; !slices.Equal(got.Trace.RecentActionIDs, want) {
+		t.Fatalf("recent_action_ids = %v, want %v", got.Trace.RecentActionIDs, want)
+	}
+}
+
+func TestDecideStillReturnsFiveCandidatesWhenRecentActionsMustBeReused(t *testing.T) {
+	adm := admissibleIDs(t, officeAfternoon())
+	// Every admissible action was presented lately: they are reused, in order.
+	var decisions []contracts.DecisionSummary
+	for _, id := range adm {
+		decisions = append(decisions, presentedIn(id))
+	}
+	svc := newTestService(nil, withHistory{decisions: decisions})
+
+	got := decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", Context: officeAfternoon()})
+
+	if len(got.CandidateActions) != shortlist.Size {
+		t.Fatalf("candidates = %v, want %d", got.CandidateActions, shortlist.Size)
+	}
+	if len(got.PresentedActions) != 2 || got.PresentedActions[0].ID == got.PresentedActions[1].ID {
+		t.Fatalf("presented = %+v, want 2 distinct actions", got.PresentedActions)
+	}
+}
+
+func TestDecideOnlyCountsTheLatestDecisionsAsRecent(t *testing.T) {
+	adm := admissibleIDs(t, officeAfternoon())
+	store := withHistory{decisions: []contracts.DecisionSummary{
+		presentedIn(adm[0]), presentedIn(adm[1]), presentedIn(adm[2]), presentedIn(adm[3]),
+	}}
+	svc := newTestService(nil, store)
+
+	got := decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", Context: officeAfternoon()})
+
+	if want := []string{adm[0], adm[1], adm[2]}; !slices.Equal(got.Trace.RecentActionIDs, want) {
+		t.Fatalf("recent_action_ids = %v, want the %d latest decisions %v", got.Trace.RecentActionIDs, recentDecisionWindow, want)
+	}
+}
+
+func TestDecideKeepsTheModelChoiceEvenWhenItRepeatsRecentActions(t *testing.T) {
+	adm := admissibleIDs(t, officeAfternoon())
+	store := withHistory{decisions: []contracts.DecisionSummary{presentedIn(adm[0])}}
+	completer := &fakeCompleter{answer: llmAnswer(t, adm[:shortlist.Size], "Cinq premières actions.")}
+	svc := newTestService(completer, store)
+
+	got := decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", Context: officeAfternoon()})
+
+	if !slices.Equal(got.CandidateActions, adm[:shortlist.Size]) || !got.Trace.LLMUsed {
+		t.Fatalf("candidates = %v llm_used = %v, want the model's shortlist unchanged", got.CandidateActions, got.Trace.LLMUsed)
+	}
+	if !slices.Equal(got.Trace.RecentActionIDs, []string{adm[0]}) {
+		t.Fatalf("recent_action_ids = %v, want [%s]", got.Trace.RecentActionIDs, adm[0])
+	}
+}
+
+func TestDecideSendsPersonaAndRecentActionsToTheLLM(t *testing.T) {
+	calm, _ := findPersona("calm")
+	adm := admissibleIDs(t, officeAfternoon())
+	store := withHistory{decisions: []contracts.DecisionSummary{presentedIn(adm[1])}}
+	completer := &fakeCompleter{answer: llmAnswer(t, adm[2:2+shortlist.Size], "Autres actions.")}
+	svc := newTestService(completer, store)
+
+	decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", PersonaID: "calm", Context: officeAfternoon()})
+
+	var sent struct {
+		Persona struct {
+			ID          string `json:"id"`
+			Description string `json:"description"`
+		} `json:"persona"`
+		Recent []string `json:"recent_action_ids"`
+	}
+	if err := json.Unmarshal([]byte(completer.user), &sent); err != nil {
+		t.Fatalf("user message is not JSON: %v", err)
+	}
+	if sent.Persona.ID != "calm" || sent.Persona.Description != calm.Description || calm.Description == "" {
+		t.Fatalf("persona sent = %+v, want the calm persona %+v", sent.Persona, calm)
+	}
+	if !slices.Equal(sent.Recent, []string{adm[1]}) {
+		t.Fatalf("recent_action_ids sent = %v, want [%s]", sent.Recent, adm[1])
+	}
+}
+
+func TestDecidePresentsTwoDifferentPrimaryCategoriesWhenPossible(t *testing.T) {
+	byID := make(map[string]contracts.Action)
+	for _, a := range catalog.All() {
+		byID[a.ID] = a
+	}
+	for seed := uint64(1); seed <= 40; seed++ {
+		svc := NewService(nil, memoryParams{}, mrand.New(mrand.NewPCG(seed, 7)))
+
+		got := decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", Context: officeAfternoon()})
+
+		first := byID[got.PresentedActions[0].ID].Categories[0]
+		second := byID[got.PresentedActions[1].ID].Categories[0]
+		distinct := map[string]bool{}
+		for _, id := range got.CandidateActions {
+			distinct[byID[id].Categories[0]] = true
+		}
+		if len(distinct) > 1 && first == second {
+			t.Fatalf("seed %d: presented %v share the primary category %q although %v differ",
+				seed, got.PresentedActions, first, distinct)
+		}
+	}
+}
+
+func TestIntensePersonaGetsIntenseActionsWithoutAnyEnergySignal(t *testing.T) {
+	intense, _ := findPersona("intense")
+	svc := newTestService(nil, memoryParams{})
+
+	got := decide(t, svc, contracts.DecisionRequest{UserID: "demo-alex", PersonaID: "intense", Context: officeAfternoon()})
+
+	byID := make(map[string]contracts.Action)
+	for _, a := range catalog.All() {
+		byID[a.ID] = a
+	}
+	for _, id := range got.CandidateActions {
+		if !slices.Contains(intense.Preferred, id) || byID[id].Intensity != "medium" && !slices.Contains([]string{"march_on_spot", "dance_short"}, id) {
+			t.Fatalf("candidate %q is not one of the persona intense actions: %v", id, got.CandidateActions)
+		}
 	}
 }

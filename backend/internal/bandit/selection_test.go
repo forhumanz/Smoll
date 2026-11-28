@@ -53,3 +53,67 @@ func TestSelectPresentedErrorsWithFewerThanTwoDistinctActions(t *testing.T) {
 		})
 	}
 }
+
+func TestSelectPresentedPrefersADifferentCategoryForTheSecondAction(t *testing.T) {
+	draws := []Draw{
+		{ActionID: "walk_a", Category: "walking", Theta: 0.9},
+		{ActionID: "walk_b", Category: "walking", Theta: 0.8},
+		{ActionID: "stretch_a", Category: "stretching", Theta: 0.3},
+		{ActionID: "breathe_a", Category: "breathing", Theta: 0.2},
+	}
+
+	got, err := SelectPresented(draws)
+	if err != nil {
+		t.Fatalf("SelectPresented() unexpected error: %v", err)
+	}
+	if len(got) != 2 || got[0].ActionID != "walk_a" || got[1].ActionID != "stretch_a" {
+		t.Errorf("SelectPresented() = %+v, want walk_a then stretch_a", got)
+	}
+}
+
+func TestSelectPresentedKeepsTheTopTwoWhenCategoriesAlreadyDiffer(t *testing.T) {
+	draws := []Draw{
+		{ActionID: "walk_a", Category: "walking", Theta: 0.9},
+		{ActionID: "stretch_a", Category: "stretching", Theta: 0.8},
+		{ActionID: "walk_b", Category: "walking", Theta: 0.7},
+	}
+
+	got, err := SelectPresented(draws)
+	if err != nil {
+		t.Fatalf("SelectPresented() unexpected error: %v", err)
+	}
+	if got[0].ActionID != "walk_a" || got[1].ActionID != "stretch_a" {
+		t.Errorf("SelectPresented() = %+v, want walk_a then stretch_a", got)
+	}
+}
+
+func TestSelectPresentedFallsBackToSameCategoryWhenNoOtherOptionExists(t *testing.T) {
+	draws := []Draw{
+		{ActionID: "walk_a", Category: "walking", Theta: 0.9},
+		{ActionID: "walk_b", Category: "walking", Theta: 0.8},
+		{ActionID: "walk_c", Category: "walking", Theta: 0.1},
+	}
+
+	got, err := SelectPresented(draws)
+	if err != nil {
+		t.Fatalf("SelectPresented() unexpected error: %v", err)
+	}
+	if len(got) != 2 || got[0].ActionID != "walk_a" || got[1].ActionID != "walk_b" {
+		t.Errorf("SelectPresented() = %+v, want walk_a then walk_b", got)
+	}
+}
+
+func TestSelectPresentedTreatsAnEmptyCategoryAsNonConflicting(t *testing.T) {
+	draws := []Draw{
+		{ActionID: "a", Theta: 0.9},
+		{ActionID: "b", Theta: 0.8},
+	}
+
+	got, err := SelectPresented(draws)
+	if err != nil {
+		t.Fatalf("SelectPresented() unexpected error: %v", err)
+	}
+	if got[0].ActionID != "a" || got[1].ActionID != "b" {
+		t.Errorf("SelectPresented() = %+v, want a then b", got)
+	}
+}

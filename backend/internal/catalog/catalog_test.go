@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	expectedSize       = 25
+	expectedSize       = 37
 	maxActivityMinutes = 5
 )
 

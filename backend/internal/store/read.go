@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -8,29 +9,32 @@ import (
 )
 
 // History implements Store. Decisions are returned most recent first; equal
-// timestamps are ordered by decision ID so the result is stable.
+// timestamps are ordered by insertion order, the later one first.
 func (m *Memory) History(userID string) ([]contracts.DecisionSummary, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	out := make([]contracts.DecisionSummary, 0)
-	for id, rec := range m.decisions {
-		if rec.userID != userID {
-			continue
+	records := make([]*decisionRecord, 0)
+	for _, rec := range m.decisions {
+		if rec.userID == userID {
+			records = append(records, rec)
 		}
+	}
+	slices.SortFunc(records, func(a, b *decisionRecord) int {
+		if c := b.createdAt.Compare(a.createdAt); c != 0 {
+			return c
+		}
+		return cmp.Compare(b.seq, a.seq)
+	})
+	out := make([]contracts.DecisionSummary, 0, len(records))
+	for _, rec := range records {
 		out = append(out, contracts.DecisionSummary{
-			DecisionID: id,
+			DecisionID: rec.response.DecisionID,
 			CreatedAt:  rec.createdAt,
 			ContextKey: rec.response.Trace.ContextKey,
 			Trace:      rec.response.Trace,
 		})
 	}
-	slices.SortFunc(out, func(a, b contracts.DecisionSummary) int {
-		if c := b.CreatedAt.Compare(a.CreatedAt); c != 0 {
-			return c
-		}
-		return strings.Compare(a.DecisionID, b.DecisionID)
-	})
 	return out, nil
 }
 

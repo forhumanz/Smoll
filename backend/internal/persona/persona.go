@@ -1,6 +1,7 @@
-// Package persona defines the three demo personas (Phase 1). A persona changes
-// which admissible actions reach the decision: avoided actions are removed and
-// preferred actions are placed first. Persona labels and IDs match the
+// Package persona defines the three demo personas (Phase 1). A persona has a
+// description, given to the LLM as its definition, and catalogue preferences
+// used by the deterministic fallback: avoided actions are removed and preferred
+// actions are placed first. Persona labels, IDs and descriptions match the
 // frontend demo.
 package persona
 
@@ -12,32 +13,37 @@ import (
 
 // Persona holds the catalogue preferences of one demo profile.
 type Persona struct {
-	ID        string
-	Label     string
-	Preferred []string
-	Avoided   []string
+	ID    string
+	Label string
+	// Description defines the persona in words, as the frontend shows it.
+	Description string
+	Preferred   []string
+	Avoided     []string
 }
 
 // All returns the demo personas. A new slice is built on each call.
 func All() []Persona {
 	return []Persona{
 		{
-			ID:        "intense",
-			Label:     "Intense",
-			Preferred: []string{"squats_gentle", "lunges_gentle", "march_on_spot", "dance_short"},
-			Avoided:   []string{"breathing_pause", "posture_reset", "ankle_circles"},
+			ID:          "intense",
+			Label:       "Intense",
+			Description: "You like short, intense activities. A sharp burst, then you are done.",
+			Preferred:   []string{"squats_gentle", "lunges_gentle", "march_on_spot", "dance_short", "jumping_jacks", "high_knees", "wall_pushups", "shadow_boxing"},
+			Avoided:     []string{"breathing_pause", "posture_reset", "ankle_circles", "shoulder_rolls", "wrist_stretch", "seated_twist", "slow_walk"},
 		},
 		{
-			ID:        "calm",
-			Label:     "Calm",
-			Preferred: []string{"breathing_pause", "posture_reset", "stretch_seated", "ankle_circles", "mobility_2m"},
-			Avoided:   []string{"stand_social", "walk_social", "dance_short", "squats_gentle", "lunges_gentle"},
+			ID:          "calm",
+			Label:       "Calm",
+			Description: "You prefer a calmer activity, and you do not like doing it in front of people.",
+			Preferred:   []string{"breathing_pause", "posture_reset", "stretch_seated", "ankle_circles", "mobility_2m", "shoulder_rolls", "wrist_stretch", "seated_twist", "slow_walk"},
+			Avoided:     []string{"stand_social", "walk_social", "dance_short", "squats_gentle", "lunges_gentle", "stretch_together", "talk_in_person", "dance_together", "jumping_jacks", "high_knees", "shadow_boxing"},
 		},
 		{
-			ID:        "social",
-			Label:     "Social",
-			Preferred: []string{"walk_social", "stand_social"},
-			Avoided:   []string{"breathing_pause", "dance_short"},
+			ID:          "social",
+			Label:       "Social",
+			Description: "You prefer activities that can be social, shared with other people.",
+			Preferred:   []string{"walk_social", "stand_social", "stretch_together", "talk_in_person", "dance_together", "text_while_standing"},
+			Avoided:     []string{"breathing_pause", "dance_short"},
 		},
 	}
 }

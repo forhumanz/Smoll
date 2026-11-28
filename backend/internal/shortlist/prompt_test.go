@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/forhumanz/smoll/backend/internal/contracts"
+	"github.com/forhumanz/smoll/backend/internal/persona"
 )
 
 func TestSystemPromptStatesTheContract(t *testing.T) {
@@ -17,6 +18,8 @@ func TestSystemPromptStatesTheContract(t *testing.T) {
 		"JSON valide",
 		`"candidate_ids"`,
 		`"reason"`,
+		"recent_action_ids",
+		"description",
 	} {
 		if !strings.Contains(SystemPrompt, want) {
 			t.Errorf("SystemPrompt missing %q", want)
@@ -39,14 +42,12 @@ func TestUserMessageIsValidJSONWithContextAndCandidates(t *testing.T) {
 		TimeOfDay:       "afternoon",
 		Location:        "office",
 		Availability:    "available",
-		Energy:          "medium",
 		RecentActivity:  "none",
 		OutdoorAccess:   "no",
 		WithOtherPeople: "no",
-		CanStand:        "yes",
 	}
 
-	msg, err := UserMessage(ctx, fiveActions())
+	msg, err := UserMessage(Input{Context: ctx, Admissible: fiveActions()})
 	if err != nil {
 		t.Fatalf("UserMessage() unexpected error: %v", err)
 	}
@@ -60,7 +61,7 @@ func TestUserMessageIsValidJSONWithContextAndCandidates(t *testing.T) {
 	if err := json.Unmarshal([]byte(msg), &got); err != nil {
 		t.Fatalf("UserMessage() is not valid JSON: %v", err)
 	}
-	if got.Context["location"] != "office" || got.Context["energy"] != "medium" {
+	if got.Context["location"] != "office" {
 		t.Errorf("context not carried through: %v", got.Context)
 	}
 	if len(got.Candidates) != 5 || got.Candidates[0].ID != "a" || got.Candidates[4].ID != "e" {
@@ -69,7 +70,7 @@ func TestUserMessageIsValidJSONWithContextAndCandidates(t *testing.T) {
 }
 
 func TestUserMessageOmitsEquipmentAndNonAdmissibleActions(t *testing.T) {
-	msg, err := UserMessage(contracts.Context{}, fiveActions())
+	msg, err := UserMessage(Input{Admissible: fiveActions()})
 	if err != nil {
 		t.Fatalf("UserMessage() unexpected error: %v", err)
 	}
@@ -82,7 +83,7 @@ func TestUserMessageOmitsEquipmentAndNonAdmissibleActions(t *testing.T) {
 }
 
 func TestUserMessageRefusesFewerThanFiveCandidates(t *testing.T) {
-	_, err := UserMessage(contracts.Context{}, fiveActions()[:4])
+	_, err := UserMessage(Input{Admissible: fiveActions()[:4]})
 	if !errors.Is(err, ErrNotEnoughCandidates) {
 		t.Errorf("UserMessage() error = %v, want ErrNotEnoughCandidates", err)
 	}
@@ -93,17 +94,59 @@ func TestUserMessageCarriesUnknownSignalsAsUnknown(t *testing.T) {
 		TimeOfDay:       contracts.Unknown,
 		Location:        contracts.Unknown,
 		Availability:    contracts.Unknown,
-		Energy:          contracts.Unknown,
 		RecentActivity:  contracts.Unknown,
 		OutdoorAccess:   contracts.Unknown,
 		WithOtherPeople: contracts.Unknown,
-		CanStand:        contracts.Unknown,
 	}
-	msg, err := UserMessage(ctx, fiveActions())
+	msg, err := UserMessage(Input{Context: ctx, Admissible: fiveActions()})
 	if err != nil {
 		t.Fatalf("UserMessage() unexpected error: %v", err)
 	}
 	if strings.Count(msg, `"unknown"`) < 5 {
 		t.Errorf("unknown signals must be sent explicitly, got %s", msg)
+	}
+}
+
+func TestUserMessageCarriesPersonaAndRecentActions(t *testing.T) {
+	p := persona.Persona{ID: "calm", Label: "Calm", Description: "You prefer calm activities.", Preferred: []string{"a"}, Avoided: []string{"z"}}
+
+	msg, err := UserMessage(Input{Admissible: fiveActions(), Persona: &p, RecentIDs: []string{"b", "c"}})
+	if err != nil {
+		t.Fatalf("UserMessage() unexpected error: %v", err)
+	}
+
+	var got struct {
+		Persona *struct {
+			ID          string `json:"id"`
+			Label       string `json:"label"`
+			Description string `json:"description"`
+		} `json:"persona"`
+		Recent []string `json:"recent_action_ids"`
+	}
+	if err := json.Unmarshal([]byte(msg), &got); err != nil {
+		t.Fatalf("UserMessage() is not valid JSON: %v", err)
+	}
+	if got.Persona == nil || got.Persona.ID != "calm" || got.Persona.Label != "Calm" ||
+		got.Persona.Description != "You prefer calm activities." {
+		t.Errorf("persona = %+v, want the persona given", got.Persona)
+	}
+	if strings.Contains(msg, "preferred_action_ids") || strings.Contains(msg, "avoided_action_ids") {
+		t.Errorf("the persona must be sent as a description, not as action ID lists: %s", msg)
+	}
+	if len(got.Recent) != 2 || got.Recent[0] != "b" || got.Recent[1] != "c" {
+		t.Errorf("recent_action_ids = %v, want [b c]", got.Recent)
+	}
+}
+
+func TestUserMessageWithoutPersonaOrRecentActions(t *testing.T) {
+	msg, err := UserMessage(Input{Admissible: fiveActions()})
+	if err != nil {
+		t.Fatalf("UserMessage() unexpected error: %v", err)
+	}
+	if strings.Contains(msg, `"persona"`) {
+		t.Errorf("no persona was given, yet the message has one: %s", msg)
+	}
+	if !strings.Contains(msg, `"recent_action_ids":[]`) {
+		t.Errorf("recent_action_ids must be an empty array, got %s", msg)
 	}
 }
