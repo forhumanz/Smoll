@@ -1,0 +1,111 @@
+// Package llm is the only place where the API calls Claude (Phase 2, T2.1 and
+// T2.3). It wraps the official Anthropic Go SDK, applies a request timeout, and
+// returns the model's text. Callers validate that text; it is never trusted as
+// instructions or as a catalogue decision.
+package llm
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
+)
+
+// maxOutputTokens follows the skill default for non-streaming requests. Thinking
+// on Claude Opus 5.5 is on by default and counts toward this limit.
+const maxOutputTokens = 16000
+
+var (
+	// ErrRefused means the model declined the request, even after the server-side fallback.
+	ErrRefused = errors.New("llm refused the request")
+	// ErrTruncated means the output stopped at max_tokens before finishing.
+	ErrTruncated = errors.New("llm output truncated at max_tokens")
+	// ErrEmpty means the response contained no text block.
+	ErrEmpty = errors.New("llm returned no text")
+)
+
+// Config holds the connection settings of the LLM client.
+type Config struct {
+	// BaseURL is the gateway URL. Empty uses the SDK default.
+	BaseURL string
+	// APIKey is the runtime credential. Never log it.
+	APIKey string
+	// Model is the Claude model ID, for example claude-opus-5-5.
+	Model string
+	// Timeout bounds one complete request, including SDK retries.
+	Timeout time.Duration
+}
+
+// Client calls Claude for one decision at a time.
+type Client struct {
+	api     anthropic.Client
+	model   string
+	timeout time.Duration
+}
+
+// New validates cfg and returns a Client.
+func New(cfg Config) (*Client, error) {
+	if cfg.APIKey == "" {
+		return nil, errors.New("llm: API key is required")
+	}
+	if cfg.Model == "" {
+		return nil, errors.New("llm: model is required")
+	}
+	if cfg.Timeout <= 0 {
+		return nil, fmt.Errorf("llm: timeout must be positive, got %s", cfg.Timeout)
+	}
+
+	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey)}
+	if cfg.BaseURL != "" {
+		opts = append(opts, option.WithBaseURL(cfg.BaseURL))
+	}
+	return &Client{
+		api:     anthropic.NewClient(opts...),
+		model:   cfg.Model,
+		timeout: cfg.Timeout,
+	}, nil
+}
+
+// Complete sends one system and one user message and returns the concatenated
+// text of the response. The server-side fallback is enabled by default, as the
+// Claude API guidance requires for claude-opus-5-5.
+func (c *Client) Complete(ctx context.Context, system, user string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.api.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+		Model:     anthropic.Model(c.model),
+		MaxTokens: maxOutputTokens,
+		System:    []anthropic.BetaTextBlockParam{{Text: system}},
+		Messages: []anthropic.BetaMessageParam{
+			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(user)),
+		},
+		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
+		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
+	})
+	if err != nil {
+		return "", fmt.Errorf("llm request: %w", err)
+	}
+
+	switch resp.StopReason {
+	case anthropic.BetaStopReasonRefusal:
+		return "", ErrRefused
+	case anthropic.BetaStopReasonMaxTokens:
+		return "", ErrTruncated
+	}
+
+	var text strings.Builder
+	for _, block := range resp.Content {
+		if t, ok := block.AsAny().(anthropic.BetaTextBlock); ok {
+			text.WriteString(t.Text)
+		}
+	}
+	if strings.TrimSpace(text.String()) == "" {
+		return "", ErrEmpty
+	}
+	return text.String(), nil
+}
