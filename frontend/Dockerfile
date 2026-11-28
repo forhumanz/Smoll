@@ -1,5 +1,5 @@
 # Build the landing page from the pnpm workspace root.
-FROM node:22-alpine AS build
+FROM node:22-bookworm-slim AS build
 RUN npm install -g pnpm@10.33.0
 WORKDIR /app
 COPY . .
@@ -8,7 +8,7 @@ RUN pnpm --filter web build
 
 # Runtime: reinstall dependencies inside this image so platform binaries
 # (the Cloudflare workerd binary used by vite preview) are present here.
-FROM node:22-alpine
+FROM node:22-bookworm-slim
 RUN npm install -g pnpm@10.33.0
 WORKDIR /app
 COPY --from=build /app /app
