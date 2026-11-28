@@ -42,6 +42,35 @@ export function HowItWorks() {
 					image="/how-3.jpg"
 				/>
 			</ol>
+			<h3 className="mt-16 text-subtitle text-balance text-heading lg:mt-24">
+				Meet Smoll
+			</h3>
+			<ol className="mt-8 grid gap-4 lg:mt-10 lg:grid-cols-3 lg:gap-6">
+				<Step
+					n={1}
+					kicker="Starting out"
+					color="bg-blue-50"
+					title="Smoll starts small"
+					text="A first little movement, and a first suggestion. Smoll is still learning how you move."
+					image="/smoll-bebe.png"
+				/>
+				<Step
+					n={2}
+					kicker="Growing up"
+					color="bg-pink-50"
+					title="Smoll learns with you"
+					text="Every reply you give, accept, change or decline, shapes the next suggestion."
+					image="/smoll-adolescent.png"
+				/>
+				<Step
+					n={3}
+					kicker="Fully grown"
+					color="bg-teal-50"
+					title="Smoll knows your rhythm"
+					text="Suggestions fit your context and your persona, with the least possible effort."
+					image="/smoll-adulte.png"
+				/>
+			</ol>
 		</section>
 	);
 }
