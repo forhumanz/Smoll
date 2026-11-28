@@ -30,6 +30,8 @@ Valeurs admissibles pour le contexte (à utiliser par le frontend et le validate
 
 Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est admissible que si ses contraintes sont vérifiables dans le contexte déclaré. Une action réservée à l'extérieur exige `outdoor_access = yes`. `needs_other_person` exige `with_other_people = yes`. Les contraintes `needs_hands_free`, `needs_standing_space` et `needs_stairs` ne peuvent pas être vérifiées (pas de signal) : leurs actions sont donc rejetées. Un signal `unknown` ne rend jamais une action admissible.
 
+Règles d'énergie et de disponibilité (T1.4) : une action d'intensité autre que `low` exige `energy` `medium` ou `high` (énergie `low` ou `unknown` : seules les actions `low` restent admissibles). Si `availability` n'est pas `available` (`busy` ou `unknown`), la durée est limitée à 5 minutes. Le seuil de 5 minutes est à confirmer par l'équipe.
+
 Clé de contexte : `location|time_of_day|sedentary_bucket`, avec `sedentary_bucket` dans `short|medium|long`. Les seuils numériques sont fixés en Phase 1 (T1.5) et ne sont pas inventés ici.
 
 ## Routes

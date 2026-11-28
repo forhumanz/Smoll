@@ -28,7 +28,7 @@ func actionIDs(actions []contracts.Action) []string {
 	return ids
 }
 
-func TestFilterWithUnknownSignalsKeepsOnlyUnconstrainedIndoorActions(t *testing.T) {
+func TestFilterWithUnknownSignalsKeepsOnlyShortLowIntensityIndoorActions(t *testing.T) {
 	result := Filter(unknownContext(), catalog.All())
 
 	want := []string{
@@ -48,12 +48,20 @@ func TestFilterWithDeclaredSignalsAddsOutdoorAndSocialActions(t *testing.T) {
 	ctx := unknownContext()
 	ctx.OutdoorAccess = "yes"
 	ctx.WithOtherPeople = "yes"
+	ctx.Availability = "available"
+	ctx.Energy = "high"
 
 	result := Filter(ctx, catalog.All())
 
 	for _, want := range []string{"walk_outdoor", "walk_social", "stand_social"} {
 		if !slices.Contains(actionIDs(result.Admissible), want) {
-			t.Errorf("%s should be admissible when outdoor_access and with_other_people are yes", want)
+			t.Errorf("%s should be admissible with outdoor, social, available and high energy", want)
+		}
+	}
+	// Actions needing hands-free, standing space or stairs stay rejected.
+	for _, rejected := range []string{"walk_call", "squats_gentle", "stairs_easy"} {
+		if slices.Contains(actionIDs(result.Admissible), rejected) {
+			t.Errorf("%s admitted without a declared signal", rejected)
 		}
 	}
 	if got := len(result.Admissible); got != 16 {
@@ -79,7 +87,7 @@ func TestFilterOutdoorOnlyActionRequiresOutdoorAccessYes(t *testing.T) {
 }
 
 func TestFilterIndoorActionIgnoresOutdoorAccess(t *testing.T) {
-	indoor := contracts.Action{ID: "indoor", Location: []string{"indoors"}}
+	indoor := contracts.Action{ID: "indoor", Location: []string{"indoors"}, Intensity: "low"}
 
 	for _, value := range []string{contracts.Unknown, "yes", "no"} {
 		ctx := unknownContext()
@@ -95,6 +103,7 @@ func TestFilterNeedsOtherPersonRequiresYes(t *testing.T) {
 	social := contracts.Action{
 		ID:          "social",
 		Location:    []string{"indoors"},
+		Intensity:   "low",
 		Constraints: []string{"needs_other_person"},
 	}
 
@@ -123,5 +132,81 @@ func TestFilterRejectsUndeclaredConstraintsWithReason(t *testing.T) {
 		if len(result.Rejected) != 1 || result.Rejected[0].Reason == "" {
 			t.Errorf("constraint %q: rejection without reason: %+v", constraint, result.Rejected)
 		}
+	}
+}
+
+func TestFilterIntensityRequiresMediumOrHighEnergy(t *testing.T) {
+	medium := contracts.Action{ID: "medium", Location: []string{"indoors"}, Intensity: "medium"}
+
+	tests := []struct {
+		energy string
+		want   int
+	}{
+		{contracts.Unknown, 0},
+		{"low", 0},
+		{"medium", 1},
+		{"high", 1},
+	}
+	for _, tt := range tests {
+		ctx := unknownContext()
+		ctx.Energy = tt.energy
+
+		if got := len(Filter(ctx, []contracts.Action{medium}).Admissible); got != tt.want {
+			t.Errorf("energy=%q: admissible = %d, want %d", tt.energy, got, tt.want)
+		}
+	}
+}
+
+func TestFilterLowIntensityIgnoresEnergy(t *testing.T) {
+	low := contracts.Action{ID: "low", Location: []string{"indoors"}, Intensity: "low"}
+
+	for _, energy := range []string{contracts.Unknown, "low", "medium", "high"} {
+		ctx := unknownContext()
+		ctx.Energy = energy
+
+		if got := len(Filter(ctx, []contracts.Action{low}).Admissible); got != 1 {
+			t.Errorf("energy=%q: low intensity admissible = %d, want 1", energy, got)
+		}
+	}
+}
+
+func TestFilterLimitsDurationUnlessAvailable(t *testing.T) {
+	ten := contracts.Action{ID: "ten", Location: []string{"indoors"}, Intensity: "low", DurationMinutes: 10}
+	five := contracts.Action{ID: "five", Location: []string{"indoors"}, Intensity: "low", DurationMinutes: 5}
+
+	tests := []struct {
+		availability string
+		wantTen      int
+	}{
+		{contracts.Unknown, 0},
+		{"busy", 0},
+		{"available", 1},
+	}
+	for _, tt := range tests {
+		ctx := unknownContext()
+		ctx.Availability = tt.availability
+
+		result := Filter(ctx, []contracts.Action{ten, five})
+		if got := len(result.Admissible); got != tt.wantTen+1 {
+			t.Errorf("availability=%q: admissible = %d, want %d", tt.availability, got, tt.wantTen+1)
+		}
+		if !slices.Contains(actionIDs(result.Admissible), "five") {
+			t.Errorf("availability=%q: 5-minute action should always be admissible", tt.availability)
+		}
+	}
+}
+
+func TestFilterRejectsActionWithoutLocation(t *testing.T) {
+	noLocation := contracts.Action{ID: "no_location", Intensity: "low", DurationMinutes: 1}
+
+	ctx := unknownContext()
+	ctx.OutdoorAccess = "yes"
+
+	result := Filter(ctx, []contracts.Action{noLocation})
+	if len(result.Admissible) != 0 {
+		t.Fatal("action without location admitted even with outdoor_access=yes")
+	}
+	if len(result.Rejected) != 1 || result.Rejected[0].Reason == "" {
+		t.Errorf("rejection = %+v, want one rejection with reason", result.Rejected)
 	}
 }
