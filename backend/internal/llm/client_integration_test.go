@@ -34,7 +34,7 @@ func TestIntegrationMinimalCall(t *testing.T) {
 		t.Fatalf("New() unexpected error: %v", err)
 	}
 
-	text, err := client.Complete(context.Background(), "Reply with the single word OK.", "ping")
+	text, err := client.Complete(context.Background(), "Reply with the single word OK.", "ping", nil)
 	if err != nil {
 		t.Fatalf("Complete() unexpected error: %v", err)
 	}

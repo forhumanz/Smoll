@@ -42,6 +42,9 @@ type Context struct {
 type DecisionRequest struct {
 	UserID  string  `json:"user_id"`
 	Context Context `json:"context"`
+	// PersonaID is optional: "intense", "calm" or "social". When absent, no
+	// persona preference is applied to the candidates.
+	PersonaID string `json:"persona_id,omitempty"`
 }
 
 // PresentedAction is the compact action shape shown by the frontend.

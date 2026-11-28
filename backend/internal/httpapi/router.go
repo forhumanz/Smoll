@@ -2,12 +2,34 @@
 // business logic lives in the services of later phases.
 package httpapi
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/forhumanz/smoll/backend/internal/decision"
+	"github.com/forhumanz/smoll/backend/internal/store"
+)
+
+// Deps are the services the routes need.
+type Deps struct {
+	Decisions *decision.Service
+	Store     store.Store
+	// DemoMode registers the demo reset and seed routes. Without it they do not exist.
+	DemoMode bool
+}
 
 // NewRouter returns the HTTP handler exposing every route of the API.
-// Phase 1 (T1.1) only registers GET /health.
-func NewRouter() http.Handler {
+// Phase 1 (T1.1) registered GET /health; Phase 3 adds the decision, feedback,
+// history, stats and, in demo mode, reset and seed routes.
+func NewRouter(deps Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
+	mux.HandleFunc("POST /api/decision", deps.handleDecision)
+	mux.HandleFunc("POST /api/feedback", deps.handleFeedback)
+	mux.HandleFunc("GET /api/history", deps.handleHistory)
+	mux.HandleFunc("GET /api/stats", deps.handleStats)
+	if deps.DemoMode {
+		mux.HandleFunc("POST /api/demo/reset", deps.handleDemoReset)
+		mux.HandleFunc("POST /api/demo/seed", deps.handleDemoSeed)
+	}
 	return mux
 }

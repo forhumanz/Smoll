@@ -9,6 +9,12 @@ import (
 // priorParams is the initial Beta state of every (user, context_key, action).
 var priorParams = contracts.BetaParams{Alpha: 1, Beta: 1}
 
+// PriorParams returns the initial Beta state used for an action with no stored
+// parameters.
+func PriorParams() contracts.BetaParams {
+	return priorParams
+}
+
 // Update is the change applied to one action's Beta parameters.
 type Update struct {
 	ActionID string

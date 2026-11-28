@@ -2,6 +2,7 @@ package shortlist
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,7 +21,7 @@ type fakeCompleter struct {
 	gotCalls int
 }
 
-func (f *fakeCompleter) Complete(_ context.Context, _, user string) (string, error) {
+func (f *fakeCompleter) Complete(_ context.Context, _, user string, _ json.RawMessage) (string, error) {
 	f.gotCalls++
 	f.gotUser = user
 	return f.raw, f.err

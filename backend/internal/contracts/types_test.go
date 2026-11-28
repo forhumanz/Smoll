@@ -48,6 +48,32 @@ func TestDecisionResponseJSONRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDecisionRequestPersonaIDIsOptional(t *testing.T) {
+	withoutPersona, err := json.Marshal(DecisionRequest{UserID: "demo-alex"})
+	if err != nil {
+		t.Fatalf("marshal decision request: %v", err)
+	}
+	var absent map[string]any
+	if err := json.Unmarshal(withoutPersona, &absent); err != nil {
+		t.Fatalf("unmarshal decision request: %v", err)
+	}
+	if _, ok := absent["persona_id"]; ok {
+		t.Fatalf("persona_id present without persona: %s", withoutPersona)
+	}
+
+	withPersona, err := json.Marshal(DecisionRequest{UserID: "demo-alex", PersonaID: "calm"})
+	if err != nil {
+		t.Fatalf("marshal decision request with persona: %v", err)
+	}
+	var got DecisionRequest
+	if err := json.Unmarshal(withPersona, &got); err != nil {
+		t.Fatalf("unmarshal decision request with persona: %v", err)
+	}
+	if got.PersonaID != "calm" {
+		t.Fatalf("persona_id = %q, want calm", got.PersonaID)
+	}
+}
+
 func TestFeedbackRequestKeepsResponseKindsDistinct(t *testing.T) {
 	for _, kind := range []ResponseType{
 		ResponseCompleted,

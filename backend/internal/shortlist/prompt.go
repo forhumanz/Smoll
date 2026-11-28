@@ -22,6 +22,20 @@ Si le contexte est insuffisant, favorise des activités courtes, accessibles et 
 Tu renvoies exclusivement un JSON valide, sans texte avant ni après, de la forme :
 {"candidate_ids": ["id1", "id2", "id3", "id4", "id5"], "reason": "explication courte"}`
 
+// OutputSchema is the JSON schema the model output must follow. It is sent with
+// the request (structured outputs), so the model cannot return another shape.
+// Shortlist.Validate still checks the answer: IDs, duplicates and admissibility
+// are not expressed in the schema.
+var OutputSchema = json.RawMessage(`{
+  "type": "object",
+  "properties": {
+    "candidate_ids": {"type": "array", "items": {"type": "string"}, "minItems": 5, "maxItems": 5},
+    "reason": {"type": "string"}
+  },
+  "required": ["candidate_ids", "reason"],
+  "additionalProperties": false
+}`)
+
 // candidate is the compact view of an admissible action sent to the model.
 type candidate struct {
 	ID              string   `json:"id"`
