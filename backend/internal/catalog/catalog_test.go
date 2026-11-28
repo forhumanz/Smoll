@@ -5,7 +5,10 @@ import (
 	"testing"
 )
 
-const expectedSize = 25
+const (
+	expectedSize       = 25
+	maxActivityMinutes = 5
+)
 
 var (
 	idPattern        = regexp.MustCompile(`^[a-z]+(_[a-z0-9]+)*$`)
@@ -40,8 +43,8 @@ func TestCatalogEntriesAreComplete(t *testing.T) {
 		if a.Description == "" {
 			t.Errorf("%s: empty description", a.ID)
 		}
-		if a.DurationMinutes <= 0 {
-			t.Errorf("%s: duration_minutes = %d, want > 0", a.ID, a.DurationMinutes)
+		if a.DurationMinutes <= 0 || a.DurationMinutes > maxActivityMinutes {
+			t.Errorf("%s: duration_minutes = %d, want between 1 and %d", a.ID, a.DurationMinutes, maxActivityMinutes)
 		}
 		if len(a.Location) == 0 {
 			t.Errorf("%s: no location", a.ID)
