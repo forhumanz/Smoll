@@ -470,12 +470,12 @@ Les tâches ci-dessous sont à assigner en fonction des disponibilités. Elles s
 - [x] T1.8 : Implémenter les updates de paramètres et tests.
 
 ### Phase 2 — LLM et fallback
-- [ ] T2.1 : Choisir le fournisseur runtime et tester un appel minimal.
-- [ ] T2.2 : Écrire prompt et schéma de shortlist.
-- [ ] T2.3 : Implémenter client LLM avec timeout.
-- [ ] T2.4 : Implémenter parser/normalisateur/validateur.
-- [ ] T2.5 : Implémenter fallback déterministe.
-- [ ] T2.6 : Tests : JSON invalide, IDs inconnus, doublons, moins de 5, timeout.
+- [x] T2.1 : Choisir le fournisseur runtime et tester un appel minimal.
+- [x] T2.2 : Écrire prompt et schéma de shortlist.
+- [x] T2.3 : Implémenter client LLM avec timeout.
+- [x] T2.4 : Implémenter parser/normalisateur/validateur.
+- [x] T2.5 : Implémenter fallback déterministe.
+- [x] T2.6 : Tests : JSON invalide, IDs inconnus, doublons, moins de 5, timeout.
 
 ### Phase 3 — orchestrateur/API
 - [ ] T3.1 : Implémenter service `Decision`.
