@@ -9,8 +9,6 @@
 //   - An action available only outdoors requires outdoor_access == "yes".
 //   - An action with intensity other than "low" requires energy "medium" or
 //     "high". Unknown energy therefore admits only low-intensity actions.
-//   - Unless availability == "available", actions longer than
-//     maxDurationWhenNotAvailable minutes are rejected (busy or unknown).
 //   - needs_other_person requires with_other_people == "yes".
 //   - Any other constraint, or an unknown constraint, cannot be verified from
 //     the declared context and rejects the action.
@@ -18,15 +16,10 @@
 package compatibility
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/forhumanz/smoll/backend/internal/contracts"
 )
-
-// maxDurationWhenNotAvailable is the longest action admitted when the person is
-// busy or availability is unknown. Taken from the runbook's walk_short example.
-const maxDurationWhenNotAvailable = 5
 
 // Rejection records why an action was removed, for the decision trace.
 type Rejection struct {
@@ -65,9 +58,6 @@ func rejectionReason(ctx contracts.Context, a contracts.Action) string {
 	}
 	if a.Intensity != "low" && ctx.Energy != "medium" && ctx.Energy != "high" {
 		return "intensity " + a.Intensity + " requires energy medium or high"
-	}
-	if ctx.Availability != "available" && a.DurationMinutes > maxDurationWhenNotAvailable {
-		return fmt.Sprintf("longer than %d minutes, and availability is not available", maxDurationWhenNotAvailable)
 	}
 	for _, c := range a.Constraints {
 		switch c {

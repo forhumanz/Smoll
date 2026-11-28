@@ -48,7 +48,6 @@ func TestFilterWithDeclaredSignalsAddsOutdoorAndSocialActions(t *testing.T) {
 	ctx := unknownContext()
 	ctx.OutdoorAccess = "yes"
 	ctx.WithOtherPeople = "yes"
-	ctx.Availability = "available"
 	ctx.Energy = "high"
 
 	result := Filter(ctx, catalog.All())
@@ -166,32 +165,6 @@ func TestFilterLowIntensityIgnoresEnergy(t *testing.T) {
 
 		if got := len(Filter(ctx, []contracts.Action{low}).Admissible); got != 1 {
 			t.Errorf("energy=%q: low intensity admissible = %d, want 1", energy, got)
-		}
-	}
-}
-
-func TestFilterLimitsDurationUnlessAvailable(t *testing.T) {
-	ten := contracts.Action{ID: "ten", Location: []string{"indoors"}, Intensity: "low", DurationMinutes: 10}
-	five := contracts.Action{ID: "five", Location: []string{"indoors"}, Intensity: "low", DurationMinutes: 5}
-
-	tests := []struct {
-		availability string
-		wantTen      int
-	}{
-		{contracts.Unknown, 0},
-		{"busy", 0},
-		{"available", 1},
-	}
-	for _, tt := range tests {
-		ctx := unknownContext()
-		ctx.Availability = tt.availability
-
-		result := Filter(ctx, []contracts.Action{ten, five})
-		if got := len(result.Admissible); got != tt.wantTen+1 {
-			t.Errorf("availability=%q: admissible = %d, want %d", tt.availability, got, tt.wantTen+1)
-		}
-		if !slices.Contains(actionIDs(result.Admissible), "five") {
-			t.Errorf("availability=%q: 5-minute action should always be admissible", tt.availability)
 		}
 	}
 }
