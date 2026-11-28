@@ -7,6 +7,7 @@ const LINKS = [
 	{ href: "#why", label: "Why" },
 	{ href: "#how", label: "How" },
 	{ href: "#faq", label: "Questions" },
+	{ href: "/shop", label: "Shop" },
 ];
 
 // Sticky three-column navigation: wordmark, section links and GitHub action.
