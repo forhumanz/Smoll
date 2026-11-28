@@ -5,6 +5,7 @@
 //
 // Rules:
 //   - An action must declare at least one location.
+//   - An action must need no equipment.
 //   - An action listing "indoors" is not gated by location.
 //   - An action available only outdoors requires outdoor_access == "yes".
 //   - An action with intensity other than "low" requires energy "medium" or
@@ -52,6 +53,9 @@ func Filter(ctx contracts.Context, actions []contracts.Action) Result {
 func rejectionReason(ctx contracts.Context, a contracts.Action) string {
 	if len(a.Location) == 0 {
 		return "no location declared"
+	}
+	if len(a.Equipment) != 0 {
+		return "requires equipment, which activities must not need"
 	}
 	if !slices.Contains(a.Location, "indoors") && ctx.OutdoorAccess != "yes" {
 		return "outdoors only, and outdoor_access is not yes"

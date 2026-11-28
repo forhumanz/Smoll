@@ -169,6 +169,28 @@ func TestFilterLowIntensityIgnoresEnergy(t *testing.T) {
 	}
 }
 
+func TestFilterRejectsActionRequiringEquipment(t *testing.T) {
+	withChair := contracts.Action{
+		ID:        "with_chair",
+		Location:  []string{"indoors"},
+		Intensity: "low",
+		Equipment: []string{"chair"},
+	}
+
+	ctx := unknownContext()
+	ctx.OutdoorAccess = "yes"
+	ctx.WithOtherPeople = "yes"
+	ctx.Energy = "high"
+
+	result := Filter(ctx, []contracts.Action{withChair})
+	if len(result.Admissible) != 0 {
+		t.Fatal("action requiring equipment admitted")
+	}
+	if len(result.Rejected) != 1 || result.Rejected[0].Reason == "" {
+		t.Errorf("rejection = %+v, want one rejection with reason", result.Rejected)
+	}
+}
+
 func TestFilterRejectsActionWithoutLocation(t *testing.T) {
 	noLocation := contracts.Action{ID: "no_location", Intensity: "low", DurationMinutes: 1}
 
