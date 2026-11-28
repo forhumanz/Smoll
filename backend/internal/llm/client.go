@@ -6,6 +6,7 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -82,8 +83,9 @@ func New(cfg Config) (*Client, error) {
 }
 
 // Complete sends one system and one user message and returns the concatenated
-// text of the response.
-func (c *Client) Complete(ctx context.Context, system, user string) (string, error) {
+// text of the response. When schema is not nil, the model output is constrained
+// to that JSON schema (structured outputs). A nil schema leaves the output free.
+func (c *Client) Complete(ctx context.Context, system, user string, schema json.RawMessage) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
@@ -98,6 +100,12 @@ func (c *Client) Complete(ctx context.Context, system, user string) (string, err
 	if serverFallbackModels[c.model] {
 		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
 		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+	}
+
+	if schema != nil {
+		params.OutputConfig = anthropic.BetaOutputConfigParam{
+			Format: anthropic.BetaJSONOutputFormatParam{Schema: schema},
+		}
 	}
 
 	resp, err := c.api.Beta.Messages.New(ctx, params)

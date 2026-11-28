@@ -2,6 +2,7 @@ package shortlist
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -22,10 +23,10 @@ const (
 	ReasonPartialResponse = "partial_llm_shortlist"
 )
 
-// Completer sends one system and one user message to the model. *llm.Client
-// implements it; tests use a fake.
+// Completer sends one system and one user message to the model, with the output
+// constrained to schema. *llm.Client implements it; tests use a fake.
 type Completer interface {
-	Complete(ctx context.Context, system, user string) (string, error)
+	Complete(ctx context.Context, system, user string, schema json.RawMessage) (string, error)
 }
 
 // Outcome is the shortlist used for the bandit, with the trace data for it.
@@ -80,7 +81,7 @@ func Resolve(ctx context.Context, completer Completer, decision contracts.Contex
 		return fallbackOutcome(admissible, ReasonLLMDisabled)
 	}
 
-	raw, err := completer.Complete(ctx, SystemPrompt, user)
+	raw, err := completer.Complete(ctx, SystemPrompt, user, OutputSchema)
 	if err != nil {
 		return fallbackOutcome(admissible, llmErrorReason(err))
 	}

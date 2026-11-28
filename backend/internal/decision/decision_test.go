@@ -32,7 +32,7 @@ type fakeCompleter struct {
 	user   string
 }
 
-func (f *fakeCompleter) Complete(_ context.Context, _, user string) (string, error) {
+func (f *fakeCompleter) Complete(_ context.Context, _, user string, _ json.RawMessage) (string, error) {
 	f.user = user
 	return f.answer, f.err
 }

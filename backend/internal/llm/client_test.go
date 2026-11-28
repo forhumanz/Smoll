@@ -68,7 +68,7 @@ func TestCompleteSendsExpectedRequestAndReturnsText(t *testing.T) {
 		_, _ = io.WriteString(w, fakeMessage("end_turn", textContent))
 	})
 
-	text, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "system prompt", "user message")
+	text, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "system prompt", "user message", nil)
 	if err != nil {
 		t.Fatalf("Complete() unexpected error: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestCompleteOmitsFallbackForHaiku(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() unexpected error: %v", err)
 	}
-	if _, err := c.Complete(context.Background(), "s", "u"); err != nil {
+	if _, err := c.Complete(context.Background(), "s", "u", nil); err != nil {
 		t.Fatalf("Complete() unexpected error: %v", err)
 	}
 	if strings.Contains(gotBeta, "server-side-fallback") {
@@ -135,7 +135,7 @@ func TestCompleteReturnsRefusedAndTruncatedErrors(t *testing.T) {
 				_, _ = io.WriteString(w, fakeMessage(tt.stopReason, textContent))
 			})
 
-			_, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "s", "u")
+			_, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "s", "u", nil)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("Complete() error = %v, want %v", err, tt.want)
 			}
@@ -149,7 +149,7 @@ func TestCompleteReturnsErrEmptyWithoutTextBlock(t *testing.T) {
 		_, _ = io.WriteString(w, fakeMessage("end_turn", `[{"type":"thinking","thinking":"","signature":"x"}]`))
 	})
 
-	_, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "s", "u")
+	_, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "s", "u", nil)
 	if !errors.Is(err, ErrEmpty) {
 		t.Errorf("Complete() error = %v, want ErrEmpty", err)
 	}
@@ -162,7 +162,7 @@ func TestCompleteReturnsErrorOnClientErrorStatus(t *testing.T) {
 		_, _ = io.WriteString(w, `{"type":"error","error":{"type":"invalid_request_error","message":"bad"}}`)
 	})
 
-	if _, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "s", "u"); err == nil {
+	if _, err := newTestClient(t, srv.URL, 5*time.Second).Complete(context.Background(), "s", "u", nil); err == nil {
 		t.Error("Complete() error = nil on HTTP 400, want error")
 	}
 }
@@ -180,7 +180,7 @@ func TestCompleteEnforcesTimeout(t *testing.T) {
 	t.Cleanup(func() { close(release) })
 
 	start := time.Now()
-	_, err := newTestClient(t, srv.URL, 100*time.Millisecond).Complete(context.Background(), "s", "u")
+	_, err := newTestClient(t, srv.URL, 100*time.Millisecond).Complete(context.Background(), "s", "u", nil)
 	if err == nil {
 		t.Fatal("Complete() error = nil, want timeout error")
 	}
