@@ -11,6 +11,7 @@
 //   - An action with intensity other than "low" requires energy "medium" or
 //     "high". Unknown energy therefore admits only low-intensity actions.
 //   - needs_other_person requires with_other_people == "yes".
+//   - needs_standing_space requires can_stand == "yes".
 //   - Any other constraint, or an unknown constraint, cannot be verified from
 //     the declared context and rejects the action.
 //   - Unknown signals never make an action admissible.
@@ -68,6 +69,10 @@ func rejectionReason(ctx contracts.Context, a contracts.Action) string {
 		case "needs_other_person":
 			if ctx.WithOtherPeople != "yes" {
 				return "requires another person, and with_other_people is not yes"
+			}
+		case "needs_standing_space":
+			if ctx.CanStand != "yes" {
+				return "requires standing space, and can_stand is not yes"
 			}
 		default:
 			return "constraint " + c + " cannot be verified from the declared context"

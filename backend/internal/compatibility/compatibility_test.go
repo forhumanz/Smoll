@@ -116,6 +116,24 @@ func TestFilterNeedsOtherPersonRequiresYes(t *testing.T) {
 	}
 }
 
+func TestFilterStandingActionRequiresCanStandYes(t *testing.T) {
+	standing := contracts.Action{
+		ID:          "standing",
+		Location:    []string{"indoors"},
+		Intensity:   "low",
+		Constraints: []string{"needs_standing_space"},
+	}
+
+	for value, want := range map[string]int{contracts.Unknown: 0, "no": 0, "yes": 1} {
+		ctx := unknownContext()
+		ctx.CanStand = value
+
+		if got := len(Filter(ctx, []contracts.Action{standing}).Admissible); got != want {
+			t.Errorf("can_stand=%q: admissible = %d, want %d", value, got, want)
+		}
+	}
+}
+
 func TestFilterRejectsUndeclaredConstraintsWithReason(t *testing.T) {
 	ctx := unknownContext()
 	ctx.WithOtherPeople = "yes"
