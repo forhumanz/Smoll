@@ -1,0 +1,57 @@
+# --- Secrets (never commit; only .env.example is versioned) ---
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+
+# --- Dataset: hackathon-only terms, must never be published or committed ---
+/dataset/
+**/dataset/*.csv
+**/daily/U[0-9]*.csv
+**/epoch/U[0-9]*.csv
+users.csv
+
+# --- Go (backend) ---
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+/backend/bin/
+/backend/tmp/
+go.work
+go.work.sum
+
+# --- Node (frontend) ---
+node_modules/
+dist/
+.output/
+.tanstack/
+.nitro/
+.wrangler/
+
+# --- Local runtime artifacts (local fallback storage, logs) ---
+*.local
+*.log
+*.db
+*.sqlite
+*.sqlite3
+/backend/data/
+
+# --- Coding agents / local tooling ---
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.mcp.json
+
+# --- IDE ---
+.vscode/
+.idea/
+
+# --- OS ---
+.DS_Store
+Thumbs.db

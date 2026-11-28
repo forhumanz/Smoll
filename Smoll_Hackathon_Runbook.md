@@ -453,11 +453,11 @@ Paralléliser seulement des tâches dont les fichiers et interfaces sont sépar�
 Les tâches ci-dessous sont à assigner en fonction des disponibilités. Elles sont volontairement petites. **Ne pas commencer toutes les tâches en parallèle** : les contrats et interfaces doivent être figés en premier.
 
 ### Phase 0 — 30 à 45 min : cadrage technique
-- [ ] T0.1 : Créer `AGENTS.md` avec conventions, commandes, architecture et limites.
-- [ ] T0.2 : Définir les structs Go et contrats JSON (decision, feedback, action, context, trace).
-- [ ] T0.3 : Définir les routes et leurs payloads.
-- [ ] T0.4 : Créer le repo, branches, README et `.env.example`.
-- [ ] T0.5 : Tester une API minimale et l'accès Qovery/AWS (hello world).
+- [x] T0.1 : Créer `AGENTS.md` avec conventions, commandes, architecture et limites.
+- [x] T0.2 : Définir les structs Go et contrats JSON (decision, feedback, action, context, trace).
+- [x] T0.3 : Définir les routes et leurs payloads.
+- [x] T0.4 : Créer le repo, branches, README et `.env.example` (repo existant ; convention de branches documentée, pas de branches vides).
+- [x] T0.5 : Tester une API minimale et l'accès Qovery/AWS (hello world) — Qovery/AWS validé par l'équipe ; aucun serveur ajouté en Phase 0.
 
 ### Phase 1 — backend cœur
 - [ ] T1.1 : Initialiser le serveur Go, config et health endpoint.
