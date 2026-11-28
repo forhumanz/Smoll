@@ -17,6 +17,8 @@ func validContext() contracts.Context {
 		Energy:           "medium",
 		SedentaryMinutes: intPtr(90),
 		RecentActivity:   "none",
+		OutdoorAccess:    "yes",
+		WithOtherPeople:  "no",
 	}
 }
 
@@ -29,7 +31,8 @@ func TestNormalizeAcceptsValidContext(t *testing.T) {
 	}
 	if got.TimeOfDay != "afternoon" || got.Location != "office" ||
 		got.Availability != "available" || got.Energy != "medium" ||
-		got.RecentActivity != "none" {
+		got.RecentActivity != "none" || got.OutdoorAccess != "yes" ||
+		got.WithOtherPeople != "no" {
 		t.Errorf("Normalize() changed valid values: %+v", got)
 	}
 	if got.SedentaryMinutes == nil || *got.SedentaryMinutes != 90 {
@@ -39,11 +42,13 @@ func TestNormalizeAcceptsValidContext(t *testing.T) {
 
 func TestNormalizeMapsEmptyAndUnknownToUnknown(t *testing.T) {
 	in := contracts.Context{
-		TimeOfDay:      "",
-		Location:       contracts.Unknown,
-		Availability:   "",
-		Energy:         contracts.Unknown,
-		RecentActivity: "",
+		TimeOfDay:       "",
+		Location:        contracts.Unknown,
+		Availability:    "",
+		Energy:          contracts.Unknown,
+		RecentActivity:  "",
+		OutdoorAccess:   "",
+		WithOtherPeople: contracts.Unknown,
 	}
 
 	got, err := Normalize(in)
@@ -51,11 +56,13 @@ func TestNormalizeMapsEmptyAndUnknownToUnknown(t *testing.T) {
 		t.Fatalf("Normalize() unexpected error: %v", err)
 	}
 	for name, value := range map[string]string{
-		"time_of_day":     got.TimeOfDay,
-		"location":        got.Location,
-		"availability":    got.Availability,
-		"energy":          got.Energy,
-		"recent_activity": got.RecentActivity,
+		"time_of_day":       got.TimeOfDay,
+		"location":          got.Location,
+		"availability":      got.Availability,
+		"energy":            got.Energy,
+		"recent_activity":   got.RecentActivity,
+		"outdoor_access":    got.OutdoorAccess,
+		"with_other_people": got.WithOtherPeople,
 	} {
 		if value != contracts.Unknown {
 			t.Errorf("%s = %q, want %q", name, value, contracts.Unknown)
@@ -119,6 +126,16 @@ func TestNormalizeRejectsInvalidValues(t *testing.T) {
 			name:      "negative sedentary_minutes",
 			mutate:    func(c *contracts.Context) { c.SedentaryMinutes = intPtr(-1) },
 			wantField: "sedentary_minutes",
+		},
+		{
+			name:      "outdoor_access not yes/no",
+			mutate:    func(c *contracts.Context) { c.OutdoorAccess = "maybe" },
+			wantField: "outdoor_access",
+		},
+		{
+			name:      "with_other_people not yes/no",
+			mutate:    func(c *contracts.Context) { c.WithOtherPeople = "sometimes" },
+			wantField: "with_other_people",
 		},
 	}
 

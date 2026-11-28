@@ -25,6 +25,10 @@ Valeurs admissibles pour le contexte (à utiliser par le frontend et le validate
 | `energy` | `low`, `medium`, `high`, `unknown` |
 | `recent_activity` | `none`, `light`, `moderate`, `unknown` |
 | `sedentary_minutes` | entier >= 0 ; absent si inconnu |
+| `outdoor_access` | `yes`, `no`, `unknown` — la personne peut sortir maintenant |
+| `with_other_people` | `yes`, `no`, `unknown` — une autre personne est présente |
+
+Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est admissible que si ses contraintes sont vérifiables dans le contexte déclaré. Une action réservée à l'extérieur exige `outdoor_access = yes`. `needs_other_person` exige `with_other_people = yes`. Les contraintes `needs_hands_free`, `needs_standing_space` et `needs_stairs` ne peuvent pas être vérifiées (pas de signal) : leurs actions sont donc rejetées. Un signal `unknown` ne rend jamais une action admissible.
 
 Clé de contexte : `location|time_of_day|sedentary_bucket`, avec `sedentary_bucket` dans `short|medium|long`. Les seuils numériques sont fixés en Phase 1 (T1.5) et ne sont pas inventés ici.
 

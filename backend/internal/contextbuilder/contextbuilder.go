@@ -25,6 +25,7 @@ var (
 	availabilityValues   = []string{"available", "busy"}
 	energyValues         = []string{"low", "medium", "high"}
 	recentActivityValues = []string{"none", "light", "moderate"}
+	yesNoValues          = []string{"yes", "no"}
 )
 
 // Normalize returns a copy of ctx with every signal validated. Empty strings
@@ -50,6 +51,12 @@ func Normalize(ctx contracts.Context) (contracts.Context, error) {
 		return contracts.Context{}, err
 	}
 	if out.RecentActivity, err = normalizeEnum("recent_activity", ctx.RecentActivity, recentActivityValues); err != nil {
+		return contracts.Context{}, err
+	}
+	if out.OutdoorAccess, err = normalizeEnum("outdoor_access", ctx.OutdoorAccess, yesNoValues); err != nil {
+		return contracts.Context{}, err
+	}
+	if out.WithOtherPeople, err = normalizeEnum("with_other_people", ctx.WithOtherPeople, yesNoValues); err != nil {
 		return contracts.Context{}, err
 	}
 
