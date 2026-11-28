@@ -19,6 +19,7 @@ func validContext() contracts.Context {
 		RecentActivity:   "none",
 		OutdoorAccess:    "yes",
 		WithOtherPeople:  "no",
+		CanStand:         "yes",
 	}
 }
 
@@ -49,6 +50,7 @@ func TestNormalizeMapsEmptyAndUnknownToUnknown(t *testing.T) {
 		RecentActivity:  "",
 		OutdoorAccess:   "",
 		WithOtherPeople: contracts.Unknown,
+		CanStand:        contracts.Unknown,
 	}
 
 	got, err := Normalize(in)
@@ -63,6 +65,7 @@ func TestNormalizeMapsEmptyAndUnknownToUnknown(t *testing.T) {
 		"recent_activity":   got.RecentActivity,
 		"outdoor_access":    got.OutdoorAccess,
 		"with_other_people": got.WithOtherPeople,
+		"can_stand":         got.CanStand,
 	} {
 		if value != contracts.Unknown {
 			t.Errorf("%s = %q, want %q", name, value, contracts.Unknown)
@@ -136,6 +139,11 @@ func TestNormalizeRejectsInvalidValues(t *testing.T) {
 			name:      "with_other_people not yes/no",
 			mutate:    func(c *contracts.Context) { c.WithOtherPeople = "sometimes" },
 			wantField: "with_other_people",
+		},
+		{
+			name:      "can_stand not yes/no",
+			mutate:    func(c *contracts.Context) { c.CanStand = "maybe" },
+			wantField: "can_stand",
 		},
 	}
 

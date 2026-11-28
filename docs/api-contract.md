@@ -27,6 +27,7 @@ Valeurs admissibles pour le contexte (à utiliser par le frontend et le validate
 | `sedentary_minutes` | entier >= 0 ; absent si inconnu |
 | `outdoor_access` | `yes`, `no`, `unknown` — la personne peut sortir maintenant |
 | `with_other_people` | `yes`, `no`, `unknown` — une autre personne est présente |
+| `can_stand` | `yes`, `no`, `unknown` — la personne peut rester debout |
 
 Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est admissible que si ses contraintes sont vérifiables dans le contexte déclaré. Une action réservée à l'extérieur exige `outdoor_access = yes`. `needs_other_person` exige `with_other_people = yes`. Les contraintes `needs_hands_free`, `needs_standing_space` et `needs_stairs` ne peuvent pas être vérifiées (pas de signal) : leurs actions sont donc rejetées. Un signal `unknown` ne rend jamais une action admissible.
 

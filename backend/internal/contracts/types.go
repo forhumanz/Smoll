@@ -35,6 +35,7 @@ type Context struct {
 	RecentActivity   string `json:"recent_activity"`
 	OutdoorAccess    string `json:"outdoor_access"`
 	WithOtherPeople  string `json:"with_other_people"`
+	CanStand         string `json:"can_stand"`
 }
 
 // DecisionRequest is the payload of POST /api/decision.

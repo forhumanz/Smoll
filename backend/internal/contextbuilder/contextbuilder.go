@@ -56,6 +56,9 @@ func Normalize(ctx contracts.Context) (contracts.Context, error) {
 	if out.OutdoorAccess, err = normalizeEnum("outdoor_access", ctx.OutdoorAccess, yesNoValues); err != nil {
 		return contracts.Context{}, err
 	}
+	if out.CanStand, err = normalizeEnum("can_stand", ctx.CanStand, yesNoValues); err != nil {
+		return contracts.Context{}, err
+	}
 	if out.WithOtherPeople, err = normalizeEnum("with_other_people", ctx.WithOtherPeople, yesNoValues); err != nil {
 		return contracts.Context{}, err
 	}
