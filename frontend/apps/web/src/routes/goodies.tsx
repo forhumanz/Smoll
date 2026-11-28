@@ -55,14 +55,14 @@ const ITEMS = [
 	},
 ];
 
-// The only challenge: one good action every day for a week. The reward is a
-// cosmetic; the choice of reward is a placeholder.
+// The only challenge: one good action every day for a week. Its reward is a
+// cosmetic, which is not sold in the shop.
 const CHALLENGE = {
 	title: "Daily move",
 	description: "Complete one good action every day for a week.",
 	progress: 3,
 	goal: 7,
-	rewardId: "hoodie",
+	reward: { name: "Cat", image: "/shop/cat.png" },
 };
 
 const TABS = [
@@ -172,7 +172,7 @@ function LockerPanel() {
 }
 
 function ChallengesPanel() {
-	const reward = ITEMS.find((item) => item.id === CHALLENGE.rewardId);
+	const reward = CHALLENGE.reward;
 	const done = CHALLENGE.progress >= CHALLENGE.goal;
 	return (
 		<article className="flex max-w-xl flex-col gap-5 rounded-4xl bg-cream-deep p-6 sm:p-8">
