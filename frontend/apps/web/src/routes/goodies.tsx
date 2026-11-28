@@ -175,7 +175,7 @@ function ChallengesPanel() {
 	const reward = CHALLENGE.reward;
 	const done = CHALLENGE.progress >= CHALLENGE.goal;
 	return (
-		<article className="flex max-w-xl flex-col gap-5 rounded-4xl bg-cream-deep p-6 sm:p-8">
+		<article className="flex max-w-2xl flex-col gap-5 rounded-4xl bg-cream-deep p-6 sm:p-8">
 			<div className="flex flex-col gap-2">
 				<h2 className="text-subtitle text-heading">{CHALLENGE.title}</h2>
 				<p className="text-pretty">{CHALLENGE.description}</p>
@@ -184,11 +184,11 @@ function ChallengesPanel() {
 				{CHALLENGE.progress} / {CHALLENGE.goal} days
 			</p>
 			{reward && (
-				<div className="flex items-center gap-4 rounded-3xl bg-white p-4">
+				<div className="flex flex-col gap-4 rounded-3xl bg-white p-4">
 					<img
 						src={reward.image}
 						alt=""
-						className="size-16 rounded-2xl object-contain"
+						className="h-72 w-full rounded-2xl object-contain sm:h-96"
 					/>
 					<p className="text-sm text-paragraph">
 						Reward:{" "}
