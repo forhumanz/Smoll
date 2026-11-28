@@ -6,7 +6,7 @@ const ITEMS = [
 	{
 		ask: "Is this a workout app?",
 		answer:
-			"No. alan does not plan sessions. It gets you moving a little, often.",
+			"No. Smoll does not plan sessions. It gets you moving a little, often.",
 	},
 	{
 		ask: "How does it know I am inactive?",
@@ -15,7 +15,7 @@ const ITEMS = [
 	},
 	{
 		ask: "Do I have to take the activities?",
-		answer: "No. You can decline. alan remembers for the next suggestion.",
+		answer: "No. You can decline. Smoll remembers for the next suggestion.",
 	},
 	{
 		ask: "Are the suggestions the same for everyone?",
@@ -25,7 +25,7 @@ const ITEMS = [
 	{
 		ask: "Is this a medical device?",
 		answer:
-			"No. alan talks about activity and breaks, not diagnosis or treatment.",
+			"No. Smoll talks about activity and breaks, not diagnosis or treatment.",
 	},
 ];
 

@@ -1,6 +1,6 @@
 import { ArrowDownIcon } from "#/ui/icons";
 
-// The hero sells the gesture with the alan mascot, alone on the right.
+// The hero sells the gesture with the Smoll mascot, alone on the right.
 export function Hero() {
 	return (
 		<section
@@ -17,7 +17,7 @@ export function Hero() {
 					</span>
 				</h1>
 				<p className="animate-fade-up max-w-[38ch] text-lead text-pretty [animation-delay:80ms]">
-					Your calendar, the weather and your sensors already know. alan brings
+					Your calendar, the weather and your sensors already know. Smoll brings
 					those signals together and suggests a short break in one or two
 					sentences.
 				</p>

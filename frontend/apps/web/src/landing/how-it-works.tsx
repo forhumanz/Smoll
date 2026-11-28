@@ -12,7 +12,7 @@ export function HowItWorks() {
 				<SectionHeading
 					id="how-title"
 					title="How It Works"
-					lead="Three moves, one loop. alan adjusts to what you actually do."
+					lead="Three moves, one loop. Smoll adjusts to what you actually do."
 				/>
 			</Reveal>
 			<ol className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-2 lg:gap-6">
@@ -22,7 +22,7 @@ export function HowItWorks() {
 					wide
 					color="bg-peach"
 					title="Spot inactivity"
-					text="alan notices you have been sitting too long, at your desk, on the couch or at the table, and picks the right moment to step in."
+					text="Smoll notices you have been sitting too long, at your desk, on the couch or at the table, and picks the right moment to step in."
 					image="/how-1.jpg"
 				/>
 				<Step
@@ -38,7 +38,7 @@ export function HowItWorks() {
 					kicker="Finally"
 					color="bg-teal-50"
 					title="Learn from your reply"
-					text="You accept, change your mind or decline. alan remembers for the next suggestion."
+					text="You accept, change your mind or decline. Smoll remembers for the next suggestion."
 					image="/how-3.jpg"
 				/>
 			</ol>

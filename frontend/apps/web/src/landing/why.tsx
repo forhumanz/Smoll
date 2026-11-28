@@ -1,7 +1,7 @@
 import { Reveal } from "./reveal";
 import { SectionHeading } from "./section-heading";
 
-// Why alan exists: small, frequent moves instead of long workouts.
+// Why Smoll exists: small, frequent moves instead of long workouts.
 export function Why() {
 	return (
 		<section
@@ -33,7 +33,7 @@ export function Why() {
 						almost without them noticing.
 					</p>
 					<p>
-						alan spots inactivity, a model reads the context, then offers two
+						Smoll spots inactivity, a model reads the context, then offers two
 						activities. You can also decline. That is how suggestions get more
 						relevant.
 					</p>

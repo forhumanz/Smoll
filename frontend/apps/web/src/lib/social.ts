@@ -1,12 +1,12 @@
 export const SITE_ORIGIN = "http://localhost:3000";
 
-export const SOCIAL_TITLE = "alan. Get up right on time.";
+export const SOCIAL_TITLE = "Smoll. Get up right on time.";
 
 // Browser chrome color. Matches the `cream` token in styles.css.
 export const THEME_COLOR = "#fffcf5";
 
 export const SOCIAL_DESCRIPTION =
-	"alan notices inactivity and suggests a short break that fits the moment. An open-source companion to break up sitting, not a doctor.";
+	"Smoll notices inactivity and suggests a short break that fits the moment. An open-source companion to break up sitting, not a doctor.";
 
 export function socialMeta(origin: string) {
 	const base = origin.replace(/\/$/, "");
@@ -14,7 +14,7 @@ export function socialMeta(origin: string) {
 	return [
 		{ name: "description", content: SOCIAL_DESCRIPTION },
 		{ property: "og:type", content: "website" },
-		{ property: "og:site_name", content: "alan" },
+		{ property: "og:site_name", content: "Smoll" },
 		{ property: "og:title", content: SOCIAL_TITLE },
 		{ property: "og:description", content: SOCIAL_DESCRIPTION },
 		{ property: "og:url", content: `${base}/` },
@@ -24,7 +24,7 @@ export function socialMeta(origin: string) {
 		{
 			property: "og:image:alt",
 			content:
-				"alan page: the headline Get up right on time, next to the mascot",
+				"Smoll page: the headline Get up right on time, next to the mascot",
 		},
 		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:title", content: SOCIAL_TITLE },
@@ -39,7 +39,7 @@ export function structuredData(origin: string) {
 	return {
 		"@context": "https://schema.org",
 		"@type": "WebApplication",
-		name: "alan",
+		name: "Smoll",
 		url: `${base}/`,
 		description: SOCIAL_DESCRIPTION,
 		applicationCategory: "LifestyleApplication",
