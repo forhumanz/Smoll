@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	rand "math/rand/v2"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,10 +14,15 @@ import (
 	"time"
 
 	"github.com/forhumanz/smoll/backend/internal/config"
+	"github.com/forhumanz/smoll/backend/internal/decision"
 	"github.com/forhumanz/smoll/backend/internal/httpapi"
+	"github.com/forhumanz/smoll/backend/internal/store"
 )
 
 const shutdownTimeout = 10 * time.Second
+
+// demoSeed makes the Thompson draws reproducible across runs of the demo.
+const demoSeed = 20261128
 
 func main() {
 	if err := run(); err != nil {
@@ -31,9 +37,15 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	memory := store.NewMemory()
+	decisions := decision.NewService(
+		decision.DeterministicSource{},
+		memory,
+		rand.New(rand.NewPCG(demoSeed, 0)),
+	)
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.NewRouter(),
+		Handler:           httpapi.NewRouter(httpapi.Deps{Decisions: decisions, Store: memory}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
