@@ -32,7 +32,13 @@ Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est adm
 
 Règle d'énergie (T1.4) : une action d'intensité autre que `low` exige `energy` `medium` ou `high` (énergie `low` ou `unknown` : seules les actions `low` restent admissibles). Toutes les actions du catalogue durent entre 1 et 5 minutes (imposé par le test du catalogue). `availability` n'a aujourd'hui aucun effet sur le filtre.
 
-Clé de contexte : `location|time_of_day|sedentary_bucket`, avec `sedentary_bucket` dans `short|medium|long`. Les seuils numériques sont fixés en Phase 1 (T1.5) et ne sont pas inventés ici.
+Clé de contexte : `location|time_of_day|sedentary_bucket`. `sedentary_bucket` vaut :
+- `short` si `sedentary_minutes` < 60 ;
+- `medium` si 60 <= `sedentary_minutes` < 120 ;
+- `long` si `sedentary_minutes` >= 120 ;
+- `unknown` si `sedentary_minutes` est absent.
+
+Les seuils reprennent les paliers 60 et 120 de la démo frontend (décision validée pour T1.5).
 
 ## Routes
 
