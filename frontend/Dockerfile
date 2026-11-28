@@ -4,6 +4,8 @@ RUN npm install -g pnpm@10.33.0
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile
+# The API URL is compiled into the bundle, so it must be known at build time.
+ARG VITE_API_URL
 RUN pnpm --filter web build
 
 # Runtime: reinstall dependencies inside this image so platform binaries
