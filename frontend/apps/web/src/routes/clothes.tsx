@@ -84,7 +84,7 @@ const CHALLENGES = [
 
 const TABS = [
 	{ id: "shop", label: "Shop" },
-	{ id: "catalogue", label: "Catalogue" },
+	{ id: "locker", label: "Locker" },
 	{ id: "challenges", label: "Challenges" },
 ] as const;
 
@@ -143,7 +143,7 @@ function Clothes() {
 					className="mt-10"
 				>
 					{tab === "shop" && <ShopPanel />}
-					{tab === "catalogue" && <CataloguePanel />}
+					{tab === "locker" && <LockerPanel />}
 					{tab === "challenges" && <ChallengesPanel />}
 				</div>
 			</main>
@@ -178,7 +178,7 @@ function ShopPanel() {
 	);
 }
 
-function CataloguePanel() {
+function LockerPanel() {
 	return (
 		<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
 			{ITEMS.map((item) => (
