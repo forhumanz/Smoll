@@ -29,6 +29,8 @@ type Config struct {
 	LLMModel string
 	// LLMTimeout bounds one shortlist request. The decision falls back when it expires.
 	LLMTimeout time.Duration
+	// DemoMode enables the demo reset and seed routes. It is off by default.
+	DemoMode bool
 }
 
 // Load reads the configuration from environment variables. An unset PORT falls
@@ -55,11 +57,21 @@ func loadFrom(getenv func(string) string) (Config, error) {
 		model = defaultLLMModel
 	}
 
+	demoMode := false
+	if raw := getenv("DEMO_MODE"); raw != "" {
+		parsed, err := strconv.ParseBool(raw)
+		if err != nil {
+			return Config{}, fmt.Errorf("invalid DEMO_MODE %q: must be true or false: %w", raw, err)
+		}
+		demoMode = parsed
+	}
+
 	return Config{
 		Port:       port,
 		LLMBaseURL: getenv("HACKATHON_AI_BASE_URL"),
 		LLMAPIKey:  getenv("HACKATHON_AI_KEY"),
 		LLMModel:   model,
 		LLMTimeout: defaultLLMTimeout,
+		DemoMode:   demoMode,
 	}, nil
 }

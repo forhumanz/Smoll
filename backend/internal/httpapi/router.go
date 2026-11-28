@@ -9,15 +9,17 @@ import (
 	"github.com/forhumanz/smoll/backend/internal/store"
 )
 
-// Deps are the services the decision routes need.
+// Deps are the services the routes need.
 type Deps struct {
 	Decisions *decision.Service
 	Store     store.Store
+	// DemoMode registers the demo reset and seed routes. Without it they do not exist.
+	DemoMode bool
 }
 
 // NewRouter returns the HTTP handler exposing every route of the API.
 // Phase 1 (T1.1) registered GET /health; Phase 3 adds the decision, feedback,
-// history and stats routes.
+// history, stats and, in demo mode, reset and seed routes.
 func NewRouter(deps Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
@@ -25,5 +27,9 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("POST /api/feedback", deps.handleFeedback)
 	mux.HandleFunc("GET /api/history", deps.handleHistory)
 	mux.HandleFunc("GET /api/stats", deps.handleStats)
+	if deps.DemoMode {
+		mux.HandleFunc("POST /api/demo/reset", deps.handleDemoReset)
+		mux.HandleFunc("POST /api/demo/seed", deps.handleDemoSeed)
+	}
 	return mux
 }

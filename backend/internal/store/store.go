@@ -26,6 +26,9 @@ type Store interface {
 	// ID. The returned map is a copy. Actions without an entry use the prior.
 	Params(userID, contextKey string) (map[string]contracts.BetaParams, error)
 
+	// Reset removes every decision and every Beta parameter. Used by the demo.
+	Reset() error
+
 	// History returns the decisions of userID, most recent first.
 	History(userID string) ([]contracts.DecisionSummary, error)
 
