@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { REPO_URL } from "#/lib/release";
-import { CloseIcon, GithubIcon, MenuIcon } from "#/ui/icons";
+import { CloseIcon, MenuIcon } from "#/ui/icons";
 
 const LINKS = [
 	{ href: "#demo", label: "Demo" },
 	{ href: "#why", label: "Why" },
 	{ href: "#how", label: "How" },
 	{ href: "#faq", label: "Questions" },
-	{ href: "/shop", label: "Shop" },
 ];
 
-// Sticky three-column navigation: wordmark, section links and GitHub action.
+const SHOP_LINK = { href: "/shop", label: "Shop" };
+
+// Sticky three-column navigation: wordmark, section links and shop action.
 export function SiteNav() {
 	const [open, setOpen] = useState(false);
 
@@ -62,12 +62,10 @@ export function SiteNav() {
 						/>
 						<div className="flex items-center gap-x-3 lg:gap-x-2">
 							<a
-								href={REPO_URL}
-								aria-label="Smoll on GitHub"
+								href={SHOP_LINK.href}
 								className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
 							>
-								<GithubIcon size={16} />
-								GitHub
+								{SHOP_LINK.label}
 							</a>
 							<button
 								type="button"
@@ -88,7 +86,7 @@ export function SiteNav() {
 						id="nav-menu"
 						className="animate-fade-up mt-2 flex flex-col rounded-nav bg-white p-2 shadow-lift lg:hidden"
 					>
-						{[...LINKS, { href: REPO_URL, label: "GitHub" }].map((link) => (
+						{[...LINKS, SHOP_LINK].map((link) => (
 							<li key={link.href}>
 								<a
 									href={link.href}
