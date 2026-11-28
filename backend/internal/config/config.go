@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	defaultPort       = 8080
-	defaultLLMModel   = "claude-haiku-5-5"
+	defaultPort = 8080
+	// The hackathon gateway exposes model aliases (claude-haiku, claude-sonnet,
+	// claude-opus); the full Anthropic ID claude-haiku-5-5 is not available there.
+	defaultLLMModel   = "claude-haiku"
 	defaultLLMTimeout = 10 * time.Second
 )
 

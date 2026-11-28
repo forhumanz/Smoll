@@ -65,8 +65,8 @@ func TestLoadFromLLMDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadFrom() unexpected error: %v", err)
 	}
-	if cfg.LLMModel != "claude-haiku-5-5" {
-		t.Errorf("LLMModel = %q, want claude-haiku-5-5", cfg.LLMModel)
+	if cfg.LLMModel != "claude-haiku" {
+		t.Errorf("LLMModel = %q, want claude-haiku", cfg.LLMModel)
 	}
 	if cfg.LLMTimeout != 10*time.Second {
 		t.Errorf("LLMTimeout = %s, want 10s", cfg.LLMTimeout)
