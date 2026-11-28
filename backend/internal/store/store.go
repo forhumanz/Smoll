@@ -26,6 +26,13 @@ type Store interface {
 	// ID. The returned map is a copy. Actions without an entry use the prior.
 	Params(userID, contextKey string) (map[string]contracts.BetaParams, error)
 
+	// History returns the decisions of userID, most recent first.
+	History(userID string) ([]contracts.DecisionSummary, error)
+
+	// Stats returns the Beta parameters of every (context_key, action) of userID,
+	// sorted by context_key then action_id.
+	Stats(userID string) ([]contracts.ActionStats, error)
+
 	// SaveDecision stores the response and its trace under resp.DecisionID.
 	SaveDecision(userID string, resp contracts.DecisionResponse, createdAt time.Time) error
 
