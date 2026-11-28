@@ -63,6 +63,14 @@ func TestCatalogEntriesAreComplete(t *testing.T) {
 	}
 }
 
+func TestCatalogRequiresNoEquipment(t *testing.T) {
+	for _, a := range All() {
+		if len(a.Equipment) != 0 {
+			t.Errorf("%s: requires equipment %v; activities must need no equipment", a.ID, a.Equipment)
+		}
+	}
+}
+
 func TestCatalogContainsRunbookExampleIDs(t *testing.T) {
 	ids := map[string]bool{}
 	for _, a := range All() {
