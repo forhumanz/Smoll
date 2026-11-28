@@ -17,7 +17,13 @@ export function Why() {
 				/>
 			</Reveal>
 			<Reveal delay={80}>
-				<div className="mx-auto mt-10 flex max-w-3xl flex-col gap-5 rounded-5xl bg-peach px-5 py-10 text-pretty sm:px-10 sm:py-14 lg:px-16">
+				<div className="mt-10 flex flex-col gap-6 rounded-5xl bg-peach px-6 py-10 text-lead text-pretty sm:px-10 sm:py-14 lg:px-16">
+					<p>
+						Sitting for hours is one of the most common everyday health risks,
+						and it is easy to overlook. Alan wants its members to stay in the
+						best possible health, and short, well-timed movements are a simple
+						way to build that habit into the day.
+					</p>
 					<p>
 						Most health apps push long workouts. That is not the best way to
 						fight sitting all day.

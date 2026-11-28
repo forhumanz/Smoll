@@ -23,8 +23,8 @@ function Home() {
 			<SiteNav />
 			<main>
 				<Hero />
-				<DemoSection />
 				<Why />
+				<DemoSection />
 				<HowItWorks />
 				<Faq />
 			</main>
