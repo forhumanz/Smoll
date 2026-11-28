@@ -460,14 +460,14 @@ Les tâches ci-dessous sont à assigner en fonction des disponibilités. Elles s
 - [x] T0.5 : Tester une API minimale et l'accès Qovery/AWS (hello world) — Qovery/AWS validé par l'équipe ; aucun serveur ajouté en Phase 0.
 
 ### Phase 1 — backend cœur
-- [ ] T1.1 : Initialiser le serveur Go, config et health endpoint.
-- [ ] T1.2 : Créer types/context et validation.
-- [ ] T1.3 : Créer le catalogue statique d'environ 25 actions.
-- [ ] T1.4 : Implémenter le filtrage de compatibilité.
-- [ ] T1.5 : Implémenter context key et tests.
-- [ ] T1.6 : Implémenter sampler Beta/Thompson Sampling et tests.
-- [ ] T1.7 : Implémenter sélection des 2 options parmi les 5 candidates.
-- [ ] T1.8 : Implémenter les updates de paramètres et tests.
+- [x] T1.1 : Initialiser le serveur Go, config et health endpoint.
+- [x] T1.2 : Créer types/context et validation.
+- [x] T1.3 : Créer le catalogue statique d'environ 25 actions.
+- [x] T1.4 : Implémenter le filtrage de compatibilité.
+- [x] T1.5 : Implémenter context key et tests.
+- [x] T1.6 : Implémenter sampler Beta/Thompson Sampling et tests.
+- [x] T1.7 : Implémenter sélection des 2 options parmi les 5 candidates.
+- [x] T1.8 : Implémenter les updates de paramètres et tests.
 
 ### Phase 2 — LLM et fallback
 - [ ] T2.1 : Choisir le fournisseur runtime et tester un appel minimal.

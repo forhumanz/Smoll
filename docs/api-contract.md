@@ -25,8 +25,21 @@ Valeurs admissibles pour le contexte (à utiliser par le frontend et le validate
 | `energy` | `low`, `medium`, `high`, `unknown` |
 | `recent_activity` | `none`, `light`, `moderate`, `unknown` |
 | `sedentary_minutes` | entier >= 0 ; absent si inconnu |
+| `outdoor_access` | `yes`, `no`, `unknown` — la personne peut sortir maintenant |
+| `with_other_people` | `yes`, `no`, `unknown` — une autre personne est présente |
+| `can_stand` | `yes`, `no`, `unknown` — la personne peut rester debout |
 
-Clé de contexte : `location|time_of_day|sedentary_bucket`, avec `sedentary_bucket` dans `short|medium|long`. Les seuils numériques sont fixés en Phase 1 (T1.5) et ne sont pas inventés ici.
+Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est admissible que si ses contraintes sont vérifiables dans le contexte déclaré. Une action réservée à l'extérieur exige `outdoor_access = yes`. `needs_other_person` exige `with_other_people = yes`. `needs_standing_space` exige `can_stand = yes`. Les contraintes `needs_hands_free` et `needs_stairs` ne peuvent pas être vérifiées (pas de signal) : leurs actions sont donc rejetées. Un signal `unknown` ne rend jamais une action admissible.
+
+Règle d'énergie (T1.4) : une action d'intensité autre que `low` exige `energy` `medium` ou `high` (énergie `low` ou `unknown` : seules les actions `low` restent admissibles). Toutes les actions du catalogue durent entre 1 et 5 minutes (imposé par le test du catalogue). `availability` n'a aujourd'hui aucun effet sur le filtre. Aucune activité ne demande de matériel : le filtre rejette toute action dont `equipment` n'est pas vide.
+
+Clé de contexte : `location|time_of_day|sedentary_bucket`. `sedentary_bucket` vaut :
+- `short` si `sedentary_minutes` < 60 ;
+- `medium` si 60 <= `sedentary_minutes` < 120 ;
+- `long` si `sedentary_minutes` >= 120 ;
+- `unknown` si `sedentary_minutes` est absent.
+
+Les seuils reprennent les paliers 60 et 120 de la démo frontend (décision validée pour T1.5).
 
 ## Routes
 
