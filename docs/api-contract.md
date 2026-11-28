@@ -69,9 +69,12 @@ Erreurs courantes : `invalid_request` (400), `not_found` (404), `internal_error`
     "availability": "available",
     "energy": "medium",
     "recent_activity": "none"
-  }
+  },
+  "persona_id": "intense"
 }
 ```
+
+`persona_id` est optionnel : `intense`, `calm` ou `social` (identifiants de `internal/persona`). Absent, aucune préférence de persona n'est appliquée aux candidats.
 
 Réponse : `decision_id`, `candidate_actions` (5 IDs validés), `presented_actions` (2 objets `{id,title,description}` distincts), `reason`, `trace`. La trace contient au minimum `context_key`, `llm_used`, `candidate_ids`, `validated_ids`, `beta_before`, `selected_ids`. `samples`, `rejected_ids` et `fallback_reason` sont optionnels. `feedback` et `beta_after` sont absents à ce stade : ils apparaissent dans `GET /api/history` après le feedback.
 
