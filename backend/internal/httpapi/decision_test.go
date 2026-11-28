@@ -27,7 +27,7 @@ const validDecisionBody = `{
 
 func newDecisionRouter() http.Handler {
 	memory := store.NewMemory()
-	svc := decision.NewService(decision.DeterministicSource{}, memory, rand.New(rand.NewPCG(1, 2)))
+	svc := decision.NewService(nil, memory, rand.New(rand.NewPCG(1, 2)))
 	return NewRouter(Deps{Decisions: svc, Store: memory})
 }
 

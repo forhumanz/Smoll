@@ -1,7 +1,8 @@
 // Package decision runs one decision of the pipeline (runbook §2, steps A to C):
-// it normalises the context, filters the catalogue, takes five candidates from
-// a CandidateSource, then lets the bandit present two of them. It does not
-// persist anything; storage and HTTP come in later Phase 3 tasks.
+// it normalises the context, filters the catalogue, gets five candidates from
+// shortlist.Resolve (LLM with deterministic fallback), then lets the bandit
+// present two of them. It does not persist anything: the HTTP layer stores the
+// decision.
 package decision
 
 import (
@@ -18,7 +19,12 @@ import (
 	"github.com/forhumanz/smoll/backend/internal/contextkey"
 	"github.com/forhumanz/smoll/backend/internal/contracts"
 	"github.com/forhumanz/smoll/backend/internal/persona"
+	"github.com/forhumanz/smoll/backend/internal/shortlist"
 )
+
+// defaultReason explains a decision when the model gave no explanation of its
+// own: the LLM was not used, or its shortlist was completed by the fallback.
+const defaultReason = "Actions admissibles dans ce contexte."
 
 // ValidationError reports a request field that is missing or unknown.
 type ValidationError struct {
@@ -40,20 +46,21 @@ type ParamsStore interface {
 // Service runs the decision pipeline. It is safe for concurrent use: the random
 // source of the sampler is guarded by mu.
 type Service struct {
-	candidates CandidateSource
-	params     ParamsStore
+	completer shortlist.Completer
+	params    ParamsStore
 
 	mu      sync.Mutex
 	sampler *bandit.Sampler
 }
 
-// NewService returns a Service. rng drives the Thompson draws; a seeded source
-// makes demo decisions reproducible.
-func NewService(candidates CandidateSource, params ParamsStore, rng *mrand.Rand) *Service {
+// NewService returns a Service. completer asks the LLM for the shortlist; nil
+// disables the LLM and every decision uses the deterministic fallback. rng
+// drives the Thompson draws; a seeded source makes demo decisions reproducible.
+func NewService(completer shortlist.Completer, params ParamsStore, rng *mrand.Rand) *Service {
 	return &Service{
-		candidates: candidates,
-		params:     params,
-		sampler:    bandit.NewSampler(rng),
+		completer: completer,
+		params:    params,
+		sampler:   bandit.NewSampler(rng),
 	}
 }
 
@@ -67,7 +74,8 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 	if err != nil {
 		return contracts.DecisionResponse{}, err
 	}
-	admissible, err := admissibleActions(signals, req.PersonaID)
+	all := catalog.All()
+	admissible, err := admissibleActions(signals, req.PersonaID, all)
 	if err != nil {
 		return contracts.DecisionResponse{}, err
 	}
@@ -76,16 +84,9 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 		byID[a.ID] = a
 	}
 
-	shortlist, err := s.candidates.Shortlist(ctx, ShortlistInput{
-		Context:    signals,
-		PersonaID:  req.PersonaID,
-		Admissible: admissible,
-	})
+	outcome, err := shortlist.Resolve(ctx, s.completer, signals, all, admissible)
 	if err != nil {
-		return contracts.DecisionResponse{}, fmt.Errorf("select candidates: %w", err)
-	}
-	if err := checkShortlist(shortlist.CandidateIDs, byID); err != nil {
-		return contracts.DecisionResponse{}, fmt.Errorf("invalid shortlist: %w", err)
+		return contracts.DecisionResponse{}, fmt.Errorf("resolve shortlist: %w", err)
 	}
 
 	contextKey := contextkey.Key(signals)
@@ -93,9 +94,9 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 	if err != nil {
 		return contracts.DecisionResponse{}, fmt.Errorf("load beta parameters: %w", err)
 	}
-	betaBefore := make(map[string]contracts.BetaParams, len(shortlist.CandidateIDs))
-	candidates := make([]bandit.Candidate, 0, len(shortlist.CandidateIDs))
-	for _, id := range shortlist.CandidateIDs {
+	betaBefore := make(map[string]contracts.BetaParams, len(outcome.Candidates))
+	candidates := make([]bandit.Candidate, 0, len(outcome.Candidates))
+	for _, id := range outcome.Candidates {
 		p, ok := stored[id]
 		if !ok {
 			p = bandit.PriorParams()
@@ -120,7 +121,10 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 	presented := make([]contracts.PresentedAction, 0, len(selected))
 	selectedIDs := make([]string, 0, len(selected))
 	for _, d := range selected {
-		a := byID[d.ActionID]
+		a, ok := byID[d.ActionID]
+		if !ok {
+			return contracts.DecisionResponse{}, fmt.Errorf("selected action %q is not admissible", d.ActionID)
+		}
 		presented = append(presented, contracts.PresentedAction{
 			ID:          a.ID,
 			Title:       a.Title,
@@ -133,17 +137,22 @@ func (s *Service) Decide(ctx context.Context, req contracts.DecisionRequest) (co
 	if err != nil {
 		return contracts.DecisionResponse{}, err
 	}
+	reason := outcome.Explanation
+	if reason == "" {
+		reason = defaultReason
+	}
 	return contracts.DecisionResponse{
 		DecisionID:       decisionID,
-		CandidateActions: shortlist.CandidateIDs,
+		CandidateActions: outcome.Candidates,
 		PresentedActions: presented,
-		Reason:           shortlist.Reason,
+		Reason:           reason,
 		Trace: contracts.DecisionTrace{
 			ContextKey:     contextKey,
-			LLMUsed:        shortlist.LLMUsed,
-			FallbackReason: shortlist.FallbackReason,
-			CandidateIDs:   shortlist.CandidateIDs,
-			ValidatedIDs:   shortlist.CandidateIDs,
+			LLMUsed:        outcome.LLMUsed,
+			FallbackReason: outcome.FallbackReason,
+			CandidateIDs:   outcome.Candidates,
+			ValidatedIDs:   outcome.Candidates,
+			RejectedIDs:    rejectedIDs(outcome.Rejected),
 			BetaBefore:     betaBefore,
 			Samples:        samples,
 			SelectedIDs:    selectedIDs,
@@ -158,9 +167,10 @@ func (s *Service) draw(candidates []bandit.Candidate) ([]bandit.Draw, error) {
 }
 
 // admissibleActions filters the catalogue by compatibility, then applies the
-// persona ordering when a persona is given.
-func admissibleActions(signals contracts.Context, personaID string) ([]contracts.Action, error) {
-	admissible := compatibility.Filter(signals, catalog.All()).Admissible
+// persona ordering when a persona is given. The persona's avoided actions are
+// removed, so neither the model nor the fallback can pick them.
+func admissibleActions(signals contracts.Context, personaID string, all []contracts.Action) ([]contracts.Action, error) {
+	admissible := compatibility.Filter(signals, all).Admissible
 	if personaID == "" {
 		return admissible, nil
 	}
@@ -180,23 +190,17 @@ func findPersona(id string) (persona.Persona, bool) {
 	return persona.Persona{}, false
 }
 
-// checkShortlist verifies what a CandidateSource returned: exactly
-// shortlistSize distinct IDs, all admissible for the context.
-func checkShortlist(ids []string, admissible map[string]contracts.Action) error {
-	if len(ids) != shortlistSize {
-		return fmt.Errorf("need %d candidates, got %d", shortlistSize, len(ids))
+// rejectedIDs lists the action IDs the validator removed from the LLM output.
+// It returns nil when nothing was rejected, so rejected_ids is omitted.
+func rejectedIDs(rejected []shortlist.Rejection) []string {
+	if len(rejected) == 0 {
+		return nil
 	}
-	seen := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		if _, ok := admissible[id]; !ok {
-			return fmt.Errorf("candidate %q is not admissible", id)
-		}
-		if seen[id] {
-			return fmt.Errorf("duplicate candidate %q", id)
-		}
-		seen[id] = true
+	ids := make([]string, 0, len(rejected))
+	for _, r := range rejected {
+		ids = append(ids, r.ActionID)
 	}
-	return nil
+	return ids
 }
 
 // newUUID returns a random version 4 UUID for the decision ID.

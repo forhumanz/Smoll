@@ -16,6 +16,8 @@ import (
 	"github.com/forhumanz/smoll/backend/internal/config"
 	"github.com/forhumanz/smoll/backend/internal/decision"
 	"github.com/forhumanz/smoll/backend/internal/httpapi"
+	"github.com/forhumanz/smoll/backend/internal/llm"
+	"github.com/forhumanz/smoll/backend/internal/shortlist"
 	"github.com/forhumanz/smoll/backend/internal/store"
 )
 
@@ -31,15 +33,40 @@ func main() {
 	}
 }
 
+// newCompleter returns the LLM client used for shortlists. Without an API key
+// it returns nil, so every decision uses the deterministic fallback
+// (fallback_reason "llm_disabled") and the API keeps working.
+func newCompleter(cfg config.Config) (shortlist.Completer, error) {
+	if cfg.LLMAPIKey == "" {
+		slog.Warn("HACKATHON_AI_KEY is not set: the LLM is disabled, decisions use the deterministic fallback")
+		return nil, nil
+	}
+	client, err := llm.New(llm.Config{
+		BaseURL: cfg.LLMBaseURL,
+		APIKey:  cfg.LLMAPIKey,
+		Model:   cfg.LLMModel,
+		Timeout: cfg.LLMTimeout,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create llm client: %w", err)
+	}
+	slog.Info("llm enabled", "model", cfg.LLMModel, "timeout", cfg.LLMTimeout)
+	return client, nil
+}
+
 func run() error {
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	completer, err := newCompleter(cfg)
+	if err != nil {
+		return err
+	}
 	memory := store.NewMemory()
 	decisions := decision.NewService(
-		decision.DeterministicSource{},
+		completer,
 		memory,
 		rand.New(rand.NewPCG(demoSeed, 0)),
 	)
