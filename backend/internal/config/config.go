@@ -1,19 +1,34 @@
 // Package config loads the runtime configuration of the Go API from the
-// environment. Only Phase 1 settings are read here; LLM and database settings
-// are added with their own tasks.
+// environment.
 package config
 
 import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 )
 
-const defaultPort = 8080
+const (
+	defaultPort = 8080
+	// The hackathon gateway exposes model aliases (claude-haiku, claude-sonnet,
+	// claude-opus); the full Anthropic ID claude-haiku-5-5 is not available there.
+	defaultLLMModel   = "claude-haiku"
+	defaultLLMTimeout = 10 * time.Second
+)
 
 // Config holds the runtime settings of the API.
 type Config struct {
 	Port int
+	// LLMBaseURL is the optional gateway URL. Empty uses the SDK default.
+	LLMBaseURL string
+	// LLMAPIKey is the runtime credential. Empty disables the LLM, and the
+	// deterministic fallback is used instead.
+	LLMAPIKey string
+	// LLMModel is the Claude model ID used for the shortlist.
+	LLMModel string
+	// LLMTimeout bounds one shortlist request. The decision falls back when it expires.
+	LLMTimeout time.Duration
 }
 
 // Load reads the configuration from environment variables. An unset PORT falls
@@ -34,5 +49,17 @@ func loadFrom(getenv func(string) string) (Config, error) {
 		}
 		port = parsed
 	}
-	return Config{Port: port}, nil
+
+	model := getenv("LLM_MODEL")
+	if model == "" {
+		model = defaultLLMModel
+	}
+
+	return Config{
+		Port:       port,
+		LLMBaseURL: getenv("HACKATHON_AI_BASE_URL"),
+		LLMAPIKey:  getenv("HACKATHON_AI_KEY"),
+		LLMModel:   model,
+		LLMTimeout: defaultLLMTimeout,
+	}, nil
 }
