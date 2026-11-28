@@ -30,7 +30,8 @@ function Shop() {
 					Smoll
 				</Link>
 				<p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-heading shadow-soft">
-					{BALANCE} <img src="/berries.png" alt="berries" className="size-5" />
+					{BALANCE}{" "}
+					<img src="/berries.png" alt="berries" className="h-5 w-auto" />
 				</p>
 			</header>
 
@@ -57,7 +58,11 @@ function Shop() {
 									<h2 className="text-subtitle text-heading">{item.name}</h2>
 									<p className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700">
 										{item.price}{" "}
-										<img src="/berries.png" alt="berries" className="size-4" />
+										<img
+											src="/berries.png"
+											alt="berries"
+											className="h-4 w-auto"
+										/>
 									</p>
 								</div>
 								<button
