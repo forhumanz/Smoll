@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// The shop now lives at /clothes. Old links to /shop are redirected.
+// The shop now lives at /goodies. Old links to /shop are redirected.
 export const Route = createFileRoute("/shop")({
 	beforeLoad: () => {
-		throw redirect({ to: "/clothes" });
+		throw redirect({ to: "/goodies" });
 	},
 });

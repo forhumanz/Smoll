@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ClothesRouteImport } from './routes/clothes'
+import { Route as GoodiesRouteImport } from './routes/goodies'
 import { Route as ShopRouteImport } from './routes/shop'
 
 const IndexRoute = IndexRouteImport.update({
@@ -18,9 +18,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ClothesRoute = ClothesRouteImport.update({
-  id: '/clothes',
-  path: '/clothes',
+const GoodiesRoute = GoodiesRouteImport.update({
+  id: '/goodies',
+  path: '/goodies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopRoute = ShopRouteImport.update({
@@ -31,31 +31,31 @@ const ShopRoute = ShopRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/clothes': typeof ClothesRoute
+  '/goodies': typeof GoodiesRoute
   '/shop': typeof ShopRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/clothes': typeof ClothesRoute
+  '/goodies': typeof GoodiesRoute
   '/shop': typeof ShopRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/clothes': typeof ClothesRoute
+  '/goodies': typeof GoodiesRoute
   '/shop': typeof ShopRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clothes' | '/shop'
+  fullPaths: '/' | '/goodies' | '/shop'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clothes' | '/shop'
-  id: '__root__' | '/' | '/clothes' | '/shop'
+  to: '/' | '/goodies' | '/shop'
+  id: '__root__' | '/' | '/goodies' | '/shop'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ClothesRoute: typeof ClothesRoute
+  GoodiesRoute: typeof GoodiesRoute
   ShopRoute: typeof ShopRoute
 }
 
@@ -68,11 +68,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/clothes': {
-      id: '/clothes'
-      path: '/clothes'
-      fullPath: '/clothes'
-      preLoaderRoute: typeof ClothesRouteImport
+    '/goodies': {
+      id: '/goodies'
+      path: '/goodies'
+      fullPath: '/goodies'
+      preLoaderRoute: typeof GoodiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shop': {
@@ -87,7 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ClothesRoute: ClothesRoute,
+  GoodiesRoute: GoodiesRoute,
   ShopRoute: ShopRoute,
 }
 export const routeTree = rootRouteImport

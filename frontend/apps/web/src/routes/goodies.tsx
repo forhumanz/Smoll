@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteNav } from "#/landing/site-nav";
 
-export const Route = createFileRoute("/clothes")({
-	component: Clothes,
+export const Route = createFileRoute("/goodies")({
+	component: Goodies,
 });
 
 // Static demo: the balance never changes and nothing can be bought.
@@ -55,32 +55,15 @@ const ITEMS = [
 	},
 ];
 
-const CHALLENGES = [
-	{
-		id: "first-step",
-		title: "First step",
-		description: "Complete your first good action.",
-		progress: 1,
-		goal: 1,
-		rewardId: "cowboy-hat",
-	},
-	{
-		id: "five-moves",
-		title: "Five moves",
-		description: "Complete 5 good actions.",
-		progress: 2,
-		goal: 5,
-		rewardId: "sunglasses",
-	},
-	{
-		id: "outdoor-day",
-		title: "Outdoor day",
-		description: "Complete 3 good actions outside.",
-		progress: 1,
-		goal: 3,
-		rewardId: "beach-outfit",
-	},
-];
+// The only challenge: one good action every day for a week. The reward is a
+// cosmetic; the choice of reward is a placeholder.
+const CHALLENGE = {
+	title: "Daily move",
+	description: "Complete one good action every day for a week.",
+	progress: 3,
+	goal: 7,
+	rewardId: "hoodie",
+};
 
 const TABS = [
 	{ id: "shop", label: "Shop" },
@@ -90,7 +73,7 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-function Clothes() {
+function Goodies() {
 	const [tab, setTab] = useState<TabId>("shop");
 
 	return (
@@ -106,11 +89,11 @@ function Clothes() {
 			/>
 
 			<main className="shell pt-8 pb-section">
-				<h1 className="text-title text-balance text-heading">Clothes</h1>
+				<h1 className="text-title text-balance text-heading">Goodies</h1>
 
 				<div
 					role="tablist"
-					aria-label="Clothes sections"
+					aria-label="Goodies sections"
 					className="mt-8 flex gap-2 rounded-full bg-indigo-100/70 p-1 sm:inline-flex"
 				>
 					{TABS.map((item) => {
@@ -178,66 +161,43 @@ function ShopPanel() {
 	);
 }
 
+// The locker holds the items the user owns. Nothing is owned yet.
 function LockerPanel() {
 	return (
-		<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-			{ITEMS.map((item) => (
-				<li key={item.id}>
-					<article
-						className={`flex flex-col gap-5 rounded-4xl p-6 sm:p-8 ${item.color}`}
-					>
-						<ItemImage item={item} />
-						<div className="flex items-center justify-between gap-4">
-							<h2 className="text-subtitle text-heading">{item.name}</h2>
-							<PriceTag price={item.price} />
-						</div>
-						<p className="text-sm text-caption">Not owned yet</p>
-					</article>
-				</li>
-			))}
-		</ul>
+		<div className="rounded-4xl bg-cream-deep p-8 text-center sm:p-12">
+			<p className="text-subtitle text-heading">Your locker is empty.</p>
+			<p className="mt-2 text-pretty">Items you get will appear here.</p>
+		</div>
 	);
 }
 
 function ChallengesPanel() {
+	const reward = ITEMS.find((item) => item.id === CHALLENGE.rewardId);
+	const done = CHALLENGE.progress >= CHALLENGE.goal;
 	return (
-		<ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-			{CHALLENGES.map((challenge) => {
-				const reward = ITEMS.find((item) => item.id === challenge.rewardId);
-				const done = challenge.progress >= challenge.goal;
-				return (
-					<li key={challenge.id}>
-						<article className="flex flex-col gap-5 rounded-4xl bg-cream-deep p-6 sm:p-8">
-							<div className="flex flex-col gap-2">
-								<h2 className="text-subtitle text-heading">
-									{challenge.title}
-								</h2>
-								<p className="text-pretty">{challenge.description}</p>
-							</div>
-							<p className="text-sm font-medium text-heading tabular-nums">
-								{challenge.progress} / {challenge.goal}
-							</p>
-							{reward && (
-								<div className="flex items-center gap-4 rounded-3xl bg-white p-4">
-									<img
-										src={reward.image}
-										alt=""
-										className="size-16 rounded-2xl object-contain"
-									/>
-									<p className="text-sm text-paragraph">
-										Reward:{" "}
-										<span className="font-medium text-heading">
-											{reward.name}
-										</span>
-										{done ? " (unlocked)" : ""}
-									</p>
-								</div>
-							)}
-						</article>
-					</li>
-				);
-			})}
-		</ul>
+		<article className="flex max-w-xl flex-col gap-5 rounded-4xl bg-cream-deep p-6 sm:p-8">
+			<div className="flex flex-col gap-2">
+				<h2 className="text-subtitle text-heading">{CHALLENGE.title}</h2>
+				<p className="text-pretty">{CHALLENGE.description}</p>
+			</div>
+			<p className="text-sm font-medium text-heading tabular-nums">
+				{CHALLENGE.progress} / {CHALLENGE.goal} days
+			</p>
+			{reward && (
+				<div className="flex items-center gap-4 rounded-3xl bg-white p-4">
+					<img
+						src={reward.image}
+						alt=""
+						className="size-16 rounded-2xl object-contain"
+					/>
+					<p className="text-sm text-paragraph">
+						Reward:{" "}
+						<span className="font-medium text-heading">{reward.name}</span>
+						{done ? " (unlocked)" : ""}
+					</p>
+				</div>
+			)}
+		</article>
 	);
 }
 
