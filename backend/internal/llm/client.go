@@ -19,6 +19,17 @@ import (
 // on Claude Opus 5.5 is on by default and counts toward this limit.
 const maxOutputTokens = 16000
 
+// serverFallbackModels are the models for which the Claude API guidance enables
+// the server-side refusal fallback by default. Other models, such as Haiku, get
+// no fallback parameter.
+var serverFallbackModels = map[string]bool{
+	"claude-fable-5-2":  true,
+	"claude-fable-5-1":  true,
+	"claude-opus-5-5":   true,
+	"claude-opus-5":     true,
+	"claude-sonnet-5-5": true,
+}
+
 var (
 	// ErrRefused means the model declined the request, even after the server-side fallback.
 	ErrRefused = errors.New("llm refused the request")
@@ -34,7 +45,7 @@ type Config struct {
 	BaseURL string
 	// APIKey is the runtime credential. Never log it.
 	APIKey string
-	// Model is the Claude model ID, for example claude-opus-5-5.
+	// Model is the Claude model ID, for example claude-haiku-5-5.
 	Model string
 	// Timeout bounds one complete request, including SDK retries.
 	Timeout time.Duration
@@ -71,22 +82,25 @@ func New(cfg Config) (*Client, error) {
 }
 
 // Complete sends one system and one user message and returns the concatenated
-// text of the response. The server-side fallback is enabled by default, as the
-// Claude API guidance requires for claude-opus-5-5.
+// text of the response.
 func (c *Client) Complete(ctx context.Context, system, user string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	resp, err := c.api.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+	params := anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(c.model),
 		MaxTokens: maxOutputTokens,
 		System:    []anthropic.BetaTextBlockParam{{Text: system}},
 		Messages: []anthropic.BetaMessageParam{
 			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(user)),
 		},
-		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
-		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
-	})
+	}
+	if serverFallbackModels[c.model] {
+		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
+		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+	}
+
+	resp, err := c.api.Beta.Messages.New(ctx, params)
 	if err != nil {
 		return "", fmt.Errorf("llm request: %w", err)
 	}

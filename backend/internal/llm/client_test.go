@@ -92,6 +92,33 @@ func TestCompleteSendsExpectedRequestAndReturnsText(t *testing.T) {
 	}
 }
 
+func TestCompleteOmitsFallbackForHaiku(t *testing.T) {
+	var gotBeta string
+	var body map[string]any
+
+	srv := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		gotBeta = r.Header.Get("Anthropic-Beta")
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, fakeMessage("end_turn", textContent))
+	})
+
+	c, err := New(Config{BaseURL: srv.URL, APIKey: testKey, Model: "claude-haiku-5-5", Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatalf("New() unexpected error: %v", err)
+	}
+	if _, err := c.Complete(context.Background(), "s", "u"); err != nil {
+		t.Fatalf("Complete() unexpected error: %v", err)
+	}
+	if strings.Contains(gotBeta, "server-side-fallback") {
+		t.Errorf("anthropic-beta = %q, Haiku must not send the fallback beta", gotBeta)
+	}
+	if _, ok := body["fallbacks"]; ok {
+		t.Errorf("request body has fallbacks for Haiku: %v", body["fallbacks"])
+	}
+}
+
 func TestCompleteReturnsRefusedAndTruncatedErrors(t *testing.T) {
 	tests := []struct {
 		name       string
