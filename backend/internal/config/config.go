@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 )
 
 const (
-	defaultPort     = 8080
-	defaultLLMModel = "claude-opus-5-5"
+	defaultPort       = 8080
+	defaultLLMModel   = "claude-haiku-5-5"
+	defaultLLMTimeout = 10 * time.Second
 )
 
 // Config holds the runtime settings of the API.
@@ -23,6 +25,8 @@ type Config struct {
 	LLMAPIKey string
 	// LLMModel is the Claude model ID used for the shortlist.
 	LLMModel string
+	// LLMTimeout bounds one shortlist request. The decision falls back when it expires.
+	LLMTimeout time.Duration
 }
 
 // Load reads the configuration from environment variables. An unset PORT falls
@@ -54,5 +58,6 @@ func loadFrom(getenv func(string) string) (Config, error) {
 		LLMBaseURL: getenv("HACKATHON_AI_BASE_URL"),
 		LLMAPIKey:  getenv("HACKATHON_AI_KEY"),
 		LLMModel:   model,
+		LLMTimeout: defaultLLMTimeout,
 	}, nil
 }

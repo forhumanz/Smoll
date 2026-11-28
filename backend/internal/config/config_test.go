@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestLoadFromPort(t *testing.T) {
 	tests := []struct {
@@ -62,8 +65,11 @@ func TestLoadFromLLMDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadFrom() unexpected error: %v", err)
 	}
-	if cfg.LLMModel != "claude-opus-5-5" {
-		t.Errorf("LLMModel = %q, want claude-opus-5-5", cfg.LLMModel)
+	if cfg.LLMModel != "claude-haiku-5-5" {
+		t.Errorf("LLMModel = %q, want claude-haiku-5-5", cfg.LLMModel)
+	}
+	if cfg.LLMTimeout != 10*time.Second {
+		t.Errorf("LLMTimeout = %s, want 10s", cfg.LLMTimeout)
 	}
 	if cfg.LLMAPIKey != "" {
 		t.Error("LLMAPIKey must stay empty when unset, so the LLM is disabled")
