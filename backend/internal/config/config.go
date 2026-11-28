@@ -1,6 +1,5 @@
 // Package config loads the runtime configuration of the Go API from the
-// environment. Only Phase 1 settings are read here; LLM and database settings
-// are added with their own tasks.
+// environment.
 package config
 
 import (
@@ -9,11 +8,21 @@ import (
 	"strconv"
 )
 
-const defaultPort = 8080
+const (
+	defaultPort     = 8080
+	defaultLLMModel = "claude-opus-5-5"
+)
 
 // Config holds the runtime settings of the API.
 type Config struct {
 	Port int
+	// LLMBaseURL is the optional gateway URL. Empty uses the SDK default.
+	LLMBaseURL string
+	// LLMAPIKey is the runtime credential. Empty disables the LLM, and the
+	// deterministic fallback is used instead.
+	LLMAPIKey string
+	// LLMModel is the Claude model ID used for the shortlist.
+	LLMModel string
 }
 
 // Load reads the configuration from environment variables. An unset PORT falls
@@ -34,5 +43,16 @@ func loadFrom(getenv func(string) string) (Config, error) {
 		}
 		port = parsed
 	}
-	return Config{Port: port}, nil
+
+	model := getenv("LLM_MODEL")
+	if model == "" {
+		model = defaultLLMModel
+	}
+
+	return Config{
+		Port:       port,
+		LLMBaseURL: getenv("HACKATHON_AI_BASE_URL"),
+		LLMAPIKey:  getenv("HACKATHON_AI_KEY"),
+		LLMModel:   model,
+	}, nil
 }

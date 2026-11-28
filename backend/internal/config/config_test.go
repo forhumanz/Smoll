@@ -2,7 +2,7 @@ package config
 
 import "testing"
 
-func TestLoadFrom(t *testing.T) {
+func TestLoadFromPort(t *testing.T) {
 	tests := []struct {
 		name     string
 		env      map[string]string
@@ -39,5 +39,33 @@ func TestLoadFrom(t *testing.T) {
 				t.Errorf("Port = %d, want %d", cfg.Port, tt.wantPort)
 			}
 		})
+	}
+}
+
+func TestLoadFromLLMSettings(t *testing.T) {
+	env := map[string]string{
+		"HACKATHON_AI_BASE_URL": "https://gateway.example",
+		"HACKATHON_AI_KEY":      "test-key",
+		"LLM_MODEL":             "claude-haiku-5-5",
+	}
+	cfg, err := loadFrom(func(key string) string { return env[key] })
+	if err != nil {
+		t.Fatalf("loadFrom() unexpected error: %v", err)
+	}
+	if cfg.LLMBaseURL != "https://gateway.example" || cfg.LLMAPIKey != "test-key" || cfg.LLMModel != "claude-haiku-5-5" {
+		t.Errorf("LLM settings = %+v, want values from environment", cfg)
+	}
+}
+
+func TestLoadFromLLMDefaults(t *testing.T) {
+	cfg, err := loadFrom(func(string) string { return "" })
+	if err != nil {
+		t.Fatalf("loadFrom() unexpected error: %v", err)
+	}
+	if cfg.LLMModel != "claude-opus-5-5" {
+		t.Errorf("LLMModel = %q, want claude-opus-5-5", cfg.LLMModel)
+	}
+	if cfg.LLMAPIKey != "" {
+		t.Error("LLMAPIKey must stay empty when unset, so the LLM is disabled")
 	}
 }
