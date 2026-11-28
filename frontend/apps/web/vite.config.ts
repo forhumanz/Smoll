@@ -7,6 +7,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	server: { allowedHosts: [".ts.net"] },
+	preview: { allowedHosts: [".rustrocks.me"] },
 	plugins: [
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 		tailwindcss(),
