@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DemoSection } from "#/landing/demo-section";
-import { Faq } from "#/landing/faq";
 import { Hero } from "#/landing/hero";
 import { HowItWorks } from "#/landing/how-it-works";
 import { SiteNav } from "#/landing/site-nav";
@@ -26,7 +25,6 @@ function Home() {
 				<Why />
 				<DemoSection />
 				<HowItWorks />
-				<Faq />
 			</main>
 		</div>
 	);

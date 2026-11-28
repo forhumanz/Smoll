@@ -5,7 +5,6 @@ const LINKS = [
 	{ href: "#demo", label: "Demo" },
 	{ href: "#why", label: "Why" },
 	{ href: "#how", label: "How" },
-	{ href: "#faq", label: "Questions" },
 ];
 
 const SHOP_LINK = { href: "/goodies", label: "Goodies" };
