@@ -6,16 +6,52 @@ export const Route = createFileRoute("/shop")({
 });
 
 // Static demo: the balance never changes and nothing can be bought.
-// Names, prices and images are placeholders until the real clothes are provided.
+// Prices are placeholders for the demo.
 const BALANCE = 120;
 
 const ITEMS = [
-	{ id: "clothing-1", name: "Clothing 1", price: 40, color: "bg-peach" },
-	{ id: "clothing-2", name: "Clothing 2", price: 60, color: "bg-pink-50" },
-	{ id: "clothing-3", name: "Clothing 3", price: 30, color: "bg-teal-50" },
-	{ id: "clothing-4", name: "Clothing 4", price: 80, color: "bg-blue-50" },
-	{ id: "clothing-5", name: "Clothing 5", price: 50, color: "bg-indigo-50" },
-	{ id: "clothing-6", name: "Clothing 6", price: 70, color: "bg-peach" },
+	{
+		id: "flamingo-float",
+		name: "Flamingo float",
+		price: 40,
+		color: "bg-peach",
+		image: "/shop/flamingo-float.png",
+	},
+	{
+		id: "cowboy-hat",
+		name: "Cowboy hat",
+		price: 60,
+		color: "bg-pink-50",
+		image: "/shop/cowboy-hat.png",
+	},
+	{
+		id: "denim-set",
+		name: "Denim set",
+		price: 30,
+		color: "bg-teal-50",
+		image: "/shop/denim-set.png",
+	},
+	{
+		id: "hoodie",
+		name: "Hoodie",
+		price: 80,
+		color: "bg-blue-50",
+		image: "/shop/hoodie.png",
+	},
+	{
+		id: "sunglasses",
+		name: "Sunglasses",
+		price: 50,
+		color: "bg-indigo-50",
+		image: "/shop/sunglasses.png",
+	},
+	{
+		id: "beach-outfit",
+		name: "Beach outfit",
+		price: 70,
+		color: "bg-peach",
+		image: "/shop/beach-outfit.png",
+	},
 ];
 
 function Shop() {
@@ -47,8 +83,12 @@ function Shop() {
 							<article
 								className={`flex flex-col gap-5 rounded-4xl p-6 sm:p-8 ${item.color}`}
 							>
-								<div className="flex h-56 items-center justify-center rounded-3xl border-2 border-dashed border-white bg-white/60 text-sm text-caption">
-									Placeholder image
+								<div className="flex h-56 items-center justify-center overflow-hidden rounded-3xl bg-white/60">
+									<img
+										src={item.image}
+										alt={item.name}
+										className="size-full object-contain"
+									/>
 								</div>
 								<div className="flex items-center justify-between gap-4">
 									<h2 className="text-subtitle text-heading">{item.name}</h2>
