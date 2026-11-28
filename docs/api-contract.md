@@ -29,7 +29,7 @@ Valeurs admissibles pour le contexte (à utiliser par le frontend et le validate
 | `with_other_people` | `yes`, `no`, `unknown` — une autre personne est présente |
 | `can_stand` | `yes`, `no`, `unknown` — la personne peut rester debout |
 
-Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est admissible que si ses contraintes sont vérifiables dans le contexte déclaré. Une action réservée à l'extérieur exige `outdoor_access = yes`. `needs_other_person` exige `with_other_people = yes`. Les contraintes `needs_hands_free`, `needs_standing_space` et `needs_stairs` ne peuvent pas être vérifiées (pas de signal) : leurs actions sont donc rejetées. Un signal `unknown` ne rend jamais une action admissible.
+Filtre de compatibilité (T1.4, `internal/compatibility`) : une action n'est admissible que si ses contraintes sont vérifiables dans le contexte déclaré. Une action réservée à l'extérieur exige `outdoor_access = yes`. `needs_other_person` exige `with_other_people = yes`. `needs_standing_space` exige `can_stand = yes`. Les contraintes `needs_hands_free` et `needs_stairs` ne peuvent pas être vérifiées (pas de signal) : leurs actions sont donc rejetées. Un signal `unknown` ne rend jamais une action admissible.
 
 Règle d'énergie (T1.4) : une action d'intensité autre que `low` exige `energy` `medium` ou `high` (énergie `low` ou `unknown` : seules les actions `low` restent admissibles). Toutes les actions du catalogue durent entre 1 et 5 minutes (imposé par le test du catalogue). `availability` n'a aujourd'hui aucun effet sur le filtre. Aucune activité ne demande de matériel : le filtre rejette toute action dont `equipment` n'est pas vide.
 
