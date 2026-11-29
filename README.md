@@ -24,13 +24,13 @@ Requires Go 1.25+, Node.js 22+ and pnpm 10+ (`corepack enable`). You can add an 
 git clone https://github.com/forhumanz/Smoll.git && cd Smoll
 ```
 
-**Terminal 1 — API**
+In one terminal, start the API:
 
 ```bash
 cd backend && DEMO_MODE=true go run ./cmd/api
 ```
 
-**Terminal 2 — app**
+In another, start the app:
 
 ```bash
 cd frontend && pnpm install && pnpm dev
