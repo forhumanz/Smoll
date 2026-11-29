@@ -6,7 +6,7 @@
 
 <table border="0" cellspacing="0" cellpadding="0"><tr>
   <td align="center" valign="middle" width="50%"><img src="assets/smoll.avif" alt="Smoll" height="220"></td>
-  <td align="center" valign="middle" width="50%"><img src="frontend/apps/web/public/og.png" alt="Smoll app preview" height="220"></td>
+  <td align="center" valign="middle" width="50%"><img src="assets/screenshot.png" alt="Smoll demo screenshot" height="220"></td>
 </tr></table>
 
 <p align="center">
