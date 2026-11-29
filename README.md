@@ -1,59 +1,64 @@
-# Smoll
+<p align="center">
+  <img src="assets/smoll.avif" alt="Smoll" width="320">
+</p>
 
-Application de démo anti-sédentarité pour le Alan AI Health Hackathon : interrompre les longues périodes assises par de petites actions contextualisées, puis apprendre des réponses de l'utilisateur.
+<h1 align="center">Smoll</h1>
 
-Smoll n'est pas un coach sportif. Le frontend envoie un contexte à l'API Go : celle-ci construit une shortlist de 5 actions à partir d'un catalogue statique (LLM avec fallback déterministe), puis un bandit contextualisé simplifié (Thompson Sampling) en présente 2. Les réponses mettent à jour les paramètres Beta et restent inspectables via l'historique et les statistiques.
+<p align="center">
+  Tiny, contextual movement nudges for long sitting sessions.
+</p>
 
-## Structure
+---
 
+Smoll is a demo built for the **Alan AI Health Hackathon**. It interrupts sedentary periods with small, everyday movements instead of generic fitness coaching. It is not a fitness tracker and it makes no health claims.
+
+## How it works
+
+1. The demo sends a context (persona, place, time of day, sedentary minutes) to the Go API.
+2. The API asks an LLM for **5 candidate actions** from a fixed catalogue, with a deterministic fallback when the LLM is unavailable.
+3. A simplified contextual bandit (Thompson Sampling over Beta parameters) selects **2 actions** to present.
+4. The user picks one or declines. Feedback updates the model and is recorded in the decision trace, history and stats.
+
+## Stack
+
+- **Backend** — Go HTTP API: context builder, action catalogue, compatibility filters, LLM shortlist and validator, bandit, feedback loop, in-memory store.
+- **Frontend** — React, Vite, TanStack Router, Tailwind CSS, in a pnpm workspace.
+
+## Run locally
+
+```bash
+# Terminal 1 — API with demo reset/seed routes enabled
+cd backend
+DEMO_MODE=true go run ./cmd/api          # bash
+# PowerShell: $env:DEMO_MODE="true"; go run ./cmd/api
+
+# Terminal 2 — frontend on http://localhost:3000
+cd frontend
+pnpm install
+pnpm dev
 ```
-.
-├── backend/     API Go (catalogue, bandit, LLM, routes, stockage en mémoire)
-├── frontend/    interface web (React, Vite, pnpm)
-└── .env.example noms de variables, sans valeurs
-```
+
+Open http://localhost:3000, go to the **Demo** section, choose a persona and a context, trigger a decision, then answer or decline. Read the resulting state from `GET /api/history?user_id=demo-alex` and `GET /api/stats?user_id=demo-alex`.
 
 ## Configuration
 
-```bash
-cp .env.example .env
-```
+Copy `.env.example` to `.env` for local reference. Real values must stay out of Git. The Go binary does not read `.env`: export variables in the process environment.
 
-| Variable | Rôle |
+| Variable | Purpose |
 |---|---|
-| `PORT` | Port de l'API Go. |
-| `DATABASE_URL` | Réservé à PostgreSQL ; la démo utilise un stockage en mémoire. |
-| `HACKATHON_AI_BASE_URL` | URL de base du gateway LLM du hackathon. |
-| `HACKATHON_AI_KEY` | Clé runtime du gateway LLM. |
-| `LLM_MODEL` | Modèle utilisé pour la shortlist. |
-| `HACKATHON_AI_CODING_KEY` | Identifiant de l'outil de développement uniquement ; jamais exposé à l'application ou au frontend. |
-| `DEMO_MODE` | `true` pour enregistrer `POST /api/demo/reset` et `POST /api/demo/seed` (absentes sinon). |
-| `CORS_ALLOWED_ORIGINS` | Origines navigateur autorisées, séparées par des virgules ; défaut `http://localhost:3000`. |
-| `VITE_API_URL` | Frontend uniquement (`frontend/apps/web/.env.example`) : URL de l'API, défaut `http://localhost:8080`. Publique, jamais un secret. |
+| `PORT` | API port (default `8080`). |
+| `DATABASE_URL` | Reserved for PostgreSQL; this demo uses in-memory storage. |
+| `HACKATHON_AI_BASE_URL`, `HACKATHON_AI_KEY` | Hackathon LLM gateway. Without a key, the deterministic fallback is used (`llm_used: false`, `fallback_reason: llm_disabled`). |
+| `LLM_MODEL` | Model used for the shortlist. |
+| `DEMO_MODE` | `true` enables `POST /api/demo/reset` and `POST /api/demo/seed`. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins; defaults to `http://localhost:3000`. |
+| `VITE_API_URL` | Public frontend URL of the API (see `frontend/apps/web/.env.example`). It is compiled into the bundle, so pass `VITE_API_URL` as a build argument for `frontend/Dockerfile`. Never put a secret in a `VITE_` variable. |
 
-Les valeurs réelles sont dans un `.env` local ignoré par Git. Ne jamais committer `.env` ni une clé. Le binaire Go ne lit pas `.env` : les variables doivent être définies dans l'environnement du processus. Sans `HACKATHON_AI_KEY`, le LLM est désactivé et chaque décision utilise le fallback déterministe (`llm_used: false`, `fallback_reason: llm_disabled`).
+`HACKATHON_AI_CODING_KEY` in `.env.example` is a development-tooling identifier only. It is never exposed to the application or the frontend.
 
-`VITE_API_URL` est compilé dans le bundle frontend : au build de l'image, l'argument `VITE_API_URL` du `frontend/Dockerfile` doit pointer vers l'API publique.
-
-## Lancer la boucle en local
+## Checks
 
 ```bash
-# Terminal 1 — API avec les routes reset/seed (mode démo)
-cd backend && DEMO_MODE=true go run ./cmd/api          # bash
-# PowerShell : $env:DEMO_MODE="true"; go run ./cmd/api
-
-# Terminal 2 — frontend sur http://localhost:3000
-cd frontend && pnpm install && pnpm dev
-```
-
-La démo (section « Demo » de la page) envoie le contexte, le persona et la durée d'inactivité choisis à `POST /api/decision`, affiche les deux actions renvoyées, puis envoie la réponse à `POST /api/feedback`. Une action choisie est envoyée comme `completed` (simulation de réalisation) ; « Decline » est envoyé sans action nommée, donc sans mise à jour du modèle. L'état se lit avec `GET /api/history?user_id=demo-alex` et `GET /api/stats?user_id=demo-alex`.
-
-## Commandes
-
-```bash
-# Backend
 cd backend && go test ./... && go vet ./...
-
-# Frontend
 cd frontend && pnpm install && pnpm check && pnpm test
 ```
