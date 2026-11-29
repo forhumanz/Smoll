@@ -13,7 +13,7 @@
 **/epoch/U[0-9]*.csv
 users.csv
 
-# --- Go (backend) ---
+# --- Go (API) ---
 *.exe
 *.exe~
 *.dll
@@ -22,12 +22,12 @@ users.csv
 *.test
 *.out
 coverage.*
-/backend/bin/
-/backend/tmp/
+/app/api/bin/
+/app/api/tmp/
 go.work
 go.work.sum
 
-# --- Node (frontend) ---
+# --- Node (web) ---
 node_modules/
 dist/
 .output/
@@ -41,7 +41,7 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
-/backend/data/
+/app/api/data/
 
 # --- Coding agents / local tooling ---
 .claude/settings.local.json

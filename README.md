@@ -27,20 +27,20 @@ git clone https://github.com/forhumanz/Smoll.git && cd Smoll
 In one terminal, start the API:
 
 ```bash
-cd backend && DEMO_MODE=true go run ./cmd/api
+cd app/api && DEMO_MODE=true go run ./cmd/api
 ```
 
 In another, start the app:
 
 ```bash
-cd frontend && pnpm install && pnpm dev
+cd app/web && pnpm install && pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). In **Demo**, pick a persona and a context, trigger a decision, then choose an action or decline.
 
 ## Change the demo
 
-Personas and contexts live in [`backend/internal/demo/config.go`](backend/internal/demo/config.go); actions live in [`backend/internal/catalog/catalog.go`](backend/internal/catalog/catalog.go). The LLM only picks IDs from that catalogue, it never invents an action.
+Personas and contexts live in [`app/api/internal/demo/config.go`](app/api/internal/demo/config.go); actions live in [`app/api/internal/catalog/catalog.go`](app/api/internal/catalog/catalog.go). The LLM only picks IDs from that catalogue, it never invents an action.
 
 ## License
 
