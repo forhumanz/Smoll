@@ -20,7 +20,7 @@
 
 ## Quick start
 
-Requires Go 1.25+, Node.js 22+ and pnpm 10+ (`corepack enable`). No API key needed: the demo uses a deterministic fallback.
+Requires Go 1.25+, Node.js 22+ and pnpm 10+ (`corepack enable`). You can add an API key in `.env` for LLM shortlists; without one, the demo uses a deterministic fallback.
 
 ```bash
 git clone https://github.com/forhumanz/Smoll.git && cd Smoll
@@ -34,7 +34,7 @@ Open [http://localhost:3000](http://localhost:3000). In **Demo**, pick a persona
 
 ## Change the demo
 
-Personas and contexts live in [`backend/internal/demo/config.go`](backend/internal/demo/config.go); actions live in [`backend/internal/catalog/catalog.go`](backend/internal/catalog/catalog.go). The LLM only picks IDs from that catalogue — it never invents an action.
+Personas and contexts live in [`backend/internal/demo/config.go`](backend/internal/demo/config.go); actions live in [`backend/internal/catalog/catalog.go`](backend/internal/catalog/catalog.go). The LLM only picks IDs from that catalogue, it never invents an action.
 
 ## License
 
