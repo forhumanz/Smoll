@@ -13,7 +13,7 @@ import (
 var ErrNotEnoughCandidates = errors.New("not enough admissible actions for a shortlist")
 
 // SystemPrompt is the instruction block sent with every shortlist request
-// (runbook section 7, drafted for Phase 2 T2.2). It is in French, like the runbook.
+// It is in French, like the rest of the demo.
 const SystemPrompt = `Tu sélectionnes exactement 5 activités parmi le catalogue fourni.
 Tu ne crées jamais d'activité : tu utilises uniquement les IDs du catalogue fourni.
 Tu respectes le contexte et les contraintes déclarés.

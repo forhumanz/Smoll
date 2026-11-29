@@ -2,8 +2,7 @@ package bandit
 
 import "fmt"
 
-// presentedCount is the number of actions shown to the user per decision
-// (runbook section 2, step C).
+// presentedCount is the number of actions shown to the user per decision.
 const presentedCount = 2
 
 // SelectPresented returns the presentedCount actions to show. draws must

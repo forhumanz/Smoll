@@ -16,10 +16,10 @@ import (
 	"github.com/forhumanz/smoll/backend/internal/contracts"
 )
 
-// Size is the number of candidates the LLM must return (runbook section 7).
+// Size is the number of candidates the LLM must return.
 const Size = 5
 
-// output is the strict JSON shape requested from the LLM (docs/api-contract.md).
+// output is the strict JSON shape requested from the LLM.
 type output struct {
 	CandidateIDs []string `json:"candidate_ids"`
 	Reason       string   `json:"reason"`

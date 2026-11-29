@@ -1,6 +1,6 @@
-// Package contracts defines the Phase 0 data contract shared by the Go API
-// and its consumers. It intentionally contains only types: behaviour belongs
-// to the services implemented in later phases.
+// Package contracts defines the data contract shared by the Go API and its
+// consumers. It intentionally contains only types: behaviour belongs to the
+// services that implement the decision pipeline.
 package contracts
 
 import "time"
@@ -23,9 +23,8 @@ type Action struct {
 	Tags            []string `json:"tags"`
 }
 
-// Context holds the signals used by the decision pipeline. Allowed values for
-// time_of_day, location, availability and recent_activity are listed
-// in docs/api-contract.md. Absent or unknown signals use Unknown.
+// Context holds the signals used by the decision pipeline. Absent or unknown
+// signals use the explicit Unknown value.
 type Context struct {
 	TimeOfDay        string `json:"time_of_day"`
 	Location         string `json:"location"`

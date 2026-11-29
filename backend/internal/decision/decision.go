@@ -1,4 +1,4 @@
-// Package decision runs one decision of the pipeline (runbook §2, steps A to C):
+// Package decision runs one decision of the pipeline:
 // it normalises the context, filters the catalogue, gets five candidates from
 // shortlist.Resolve (LLM with deterministic fallback), then lets the bandit
 // present two of them. It does not persist anything: the HTTP layer stores the

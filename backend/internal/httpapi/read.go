@@ -7,7 +7,7 @@ import (
 	"github.com/forhumanz/smoll/backend/internal/contracts"
 )
 
-// handleHistory serves GET /api/history?user_id=... Contract: docs/api-contract.md.
+// handleHistory serves GET /api/history?user_id=...
 func (d Deps) handleHistory(w http.ResponseWriter, r *http.Request) {
 	userID, ok := userIDQuery(w, r)
 	if !ok {
@@ -22,7 +22,7 @@ func (d Deps) handleHistory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, contracts.HistoryResponse{UserID: userID, Decisions: decisions})
 }
 
-// handleStats serves GET /api/stats?user_id=... Contract: docs/api-contract.md.
+// handleStats serves GET /api/stats?user_id=...
 func (d Deps) handleStats(w http.ResponseWriter, r *http.Request) {
 	userID, ok := userIDQuery(w, r)
 	if !ok {

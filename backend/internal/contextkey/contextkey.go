@@ -1,6 +1,6 @@
 // Package contextkey builds the discrete context key used to index the Beta
-// parameters of the bandit (Phase 1, T1.5). Format and thresholds are defined
-// in docs/api-contract.md.
+// parameters of the bandit. The key combines location, time of day and a
+// sedentary bucket with thresholds of 60 and 120 minutes.
 package contextkey
 
 import (

@@ -17,7 +17,7 @@ import (
 // maxBodyBytes caps request bodies; decision and feedback payloads are small.
 const maxBodyBytes = 64 << 10
 
-// Error codes of the API contract (docs/api-contract.md).
+// Error codes of the API contract.
 const (
 	codeInvalidRequest = "invalid_request"
 	codeNotFound       = "not_found"
@@ -25,7 +25,6 @@ const (
 )
 
 // handleDecision serves POST /api/decision: it computes the decision and stores it.
-// Contract: docs/api-contract.md.
 func (d Deps) handleDecision(w http.ResponseWriter, r *http.Request) {
 	var req contracts.DecisionRequest
 	if !decodeJSON(w, r, &req) {
@@ -44,7 +43,7 @@ func (d Deps) handleDecision(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// handleFeedback serves POST /api/feedback. Contract: docs/api-contract.md.
+// handleFeedback serves POST /api/feedback.
 func (d Deps) handleFeedback(w http.ResponseWriter, r *http.Request) {
 	var req contracts.FeedbackRequest
 	if !decodeJSON(w, r, &req) {

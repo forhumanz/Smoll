@@ -22,8 +22,7 @@ type Update struct {
 }
 
 // ApplyFeedback updates params, the Beta parameters of one (user, context_key)
-// keyed by action ID, from a feedback event. It follows the reward rule in
-// docs/api-contract.md:
+// keyed by action ID, from a feedback event. It follows this reward rule:
 //   - completed with selected_action_id: alpha += 1 for that action;
 //   - declined with selected_action_id: beta += 1 for that action only;
 //   - selected, expired, or any feedback without selected_action_id: no update.

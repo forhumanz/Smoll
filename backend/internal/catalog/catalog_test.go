@@ -71,14 +71,14 @@ func TestCatalogRequiresNoEquipment(t *testing.T) {
 	}
 }
 
-func TestCatalogContainsRunbookExampleIDs(t *testing.T) {
+func TestCatalogContainsExampleIDs(t *testing.T) {
 	ids := map[string]bool{}
 	for _, a := range All() {
 		ids[a.ID] = true
 	}
 	for _, want := range []string{"walk_short", "mobility_2m", "water_break", "stairs_easy", "stretch_upper"} {
 		if !ids[want] {
-			t.Errorf("missing runbook example ID %q", want)
+			t.Errorf("missing example ID %q", want)
 		}
 	}
 }

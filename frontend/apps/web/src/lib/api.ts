@@ -1,4 +1,4 @@
-// Client of the Smoll Go API (docs/api-contract.md). It holds no secret: the LLM
+// Client of the Smoll Go API. It holds no secret: the LLM
 // key stays on the backend.
 
 const DEFAULT_API_URL = "http://localhost:8080";

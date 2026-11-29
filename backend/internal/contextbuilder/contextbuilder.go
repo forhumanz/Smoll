@@ -1,6 +1,6 @@
 // Package contextbuilder normalises the context sent with a decision request.
 // Absent signals become contracts.Unknown; values outside the admissible list
-// documented in docs/api-contract.md are rejected rather than guessed.
+// are rejected rather than guessed.
 package contextbuilder
 
 import (

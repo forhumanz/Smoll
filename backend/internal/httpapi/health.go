@@ -10,7 +10,7 @@ type healthResponse struct {
 	Status string `json:"status"`
 }
 
-// handleHealth reports that the server is running. Contract: docs/api-contract.md.
+// handleHealth reports that the server is running.
 func handleHealth(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
