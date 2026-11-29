@@ -4,7 +4,7 @@
 
 > Built for the **Alan AI Health Hackathon**. Smoll interrupts long sitting periods with short, contextual movements, then learns from what you answer.
 
-<table border="0" cellspacing="0" cellpadding="0"><tr>
+<table align="center" border="0" cellspacing="0" cellpadding="0"><tr>
   <td align="center" valign="middle" width="50%"><img src="assets/smoll.avif" alt="Smoll" height="220"></td>
   <td align="center" valign="middle" width="50%"><img src="assets/screenshot.png" alt="Smoll demo screenshot" height="220"></td>
 </tr></table>
@@ -20,22 +20,27 @@
 
 ## Quick start
 
-Requires Go 1.25+, Node.js 22+ and pnpm 10+ (`corepack enable`).
+No API key and no database needed: the demo runs with in-memory storage and falls back to a deterministic shortlist when the LLM is unavailable. Requires Go 1.25+, Node.js 22+ and pnpm 10+ (`corepack enable`).
 
 ```bash
 git clone https://github.com/forhumanz/Smoll.git && cd Smoll
+```
 
-# Terminal 1 — API with demo reset/seed enabled
+**Terminal 1 — API**
+
+```bash
 cd backend && DEMO_MODE=true go run ./cmd/api
-# PowerShell: $env:DEMO_MODE="true"; go run ./cmd/api
+```
 
-# Terminal 2 — frontend
+PowerShell: `$env:DEMO_MODE="true"; go run ./cmd/api`
+
+**Terminal 2 — app**
+
+```bash
 cd frontend && pnpm install && pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). In the **Demo** section, pick a persona and a context, trigger a decision, then choose an action or decline. Read the result from `GET /api/history?user_id=demo-alex` and `GET /api/stats?user_id=demo-alex`.
-
-Without `HACKATHON_AI_KEY`, the LLM is disabled and every decision uses the deterministic fallback (`llm_used: false`, `fallback_reason: llm_disabled`).
+Open [http://localhost:3000](http://localhost:3000), go to **Demo**, pick a persona and a context, trigger a decision, then choose an action or decline. State is readable at `GET /api/history?user_id=demo-alex` and `GET /api/stats?user_id=demo-alex`.
 
 ## Try a scenario
 
