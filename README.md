@@ -1,8 +1,6 @@
 <h1 align="center">Smoll</h1>
 
-<p align="center"><em>Small moves, right when you need them.</em></p>
-
-> Built for the **Alan AI Health Hackathon**. Smoll breaks up long sitting periods with short, contextual movements.
+> Built for the **Alan AI Health Hackathon 2**.
 
 <table align="center" border="0" cellspacing="0" cellpadding="0"><tr>
   <td align="center" valign="middle" width="50%"><img src="assets/smoll.avif" alt="Smoll" height="220"></td>
@@ -24,9 +22,17 @@ Requires Go 1.25+, Node.js 22+ and pnpm 10+ (`corepack enable`). You can add an 
 
 ```bash
 git clone https://github.com/forhumanz/Smoll.git && cd Smoll
-# Terminal 1 — API
+```
+
+**Terminal 1 — API**
+
+```bash
 cd backend && DEMO_MODE=true go run ./cmd/api
-# Terminal 2 — app
+```
+
+**Terminal 2 — app**
+
+```bash
 cd frontend && pnpm install && pnpm dev
 ```
 
