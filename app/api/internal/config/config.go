@@ -4,10 +4,13 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/forhumanz/smoll/app/api/internal/ratelimit"
 )
 
 const (
@@ -38,6 +41,11 @@ type Config struct {
 	// They come from CORS_ALLOWED_ORIGINS, a comma-separated list; unset means
 	// the local frontend dev server only.
 	AllowedOrigins []string
+	// RateLimit bounds the requests of each client IP.
+	RateLimit ratelimit.Config
+	// TrustProxyHeaders reads the client IP from CF-Connecting-IP or
+	// X-Forwarded-For. Enable it only behind a trusted proxy.
+	TrustProxyHeaders bool
 }
 
 // Load reads the configuration from environment variables. An unset PORT falls
@@ -83,13 +91,52 @@ func loadFrom(getenv func(string) string) (Config, error) {
 		}
 	}
 
+	rateLimitCfg := ratelimit.DefaultConfig()
+	if err := setPolicy(&rateLimitCfg.Read, getenv, "RATE_LIMIT_READ"); err != nil {
+		return Config{}, err
+	}
+	if err := setPolicy(&rateLimitCfg.Write, getenv, "RATE_LIMIT_WRITE"); err != nil {
+		return Config{}, err
+	}
+
+	trustProxy := false
+	if raw := getenv("TRUST_PROXY_HEADERS"); raw != "" {
+		parsed, err := strconv.ParseBool(raw)
+		if err != nil {
+			return Config{}, fmt.Errorf("invalid TRUST_PROXY_HEADERS %q: must be true or false: %w", raw, err)
+		}
+		trustProxy = parsed
+	}
+
 	return Config{
-		Port:           port,
-		LLMBaseURL:     getenv("HACKATHON_AI_BASE_URL"),
-		LLMAPIKey:      getenv("HACKATHON_AI_KEY"),
-		LLMModel:       model,
-		LLMTimeout:     defaultLLMTimeout,
-		DemoMode:       demoMode,
-		AllowedOrigins: origins,
+		Port:              port,
+		LLMBaseURL:        getenv("HACKATHON_AI_BASE_URL"),
+		LLMAPIKey:         getenv("HACKATHON_AI_KEY"),
+		LLMModel:          model,
+		LLMTimeout:        defaultLLMTimeout,
+		DemoMode:          demoMode,
+		AllowedOrigins:    origins,
+		RateLimit:         rateLimitCfg,
+		TrustProxyHeaders: trustProxy,
 	}, nil
+}
+
+// setPolicy overrides policy from the <prefix>_RPS and <prefix>_BURST
+// environment variables. Unset variables keep the default of policy.
+func setPolicy(policy *ratelimit.Policy, getenv func(string) string, prefix string) error {
+	if raw := getenv(prefix + "_RPS"); raw != "" {
+		parsed, err := strconv.ParseFloat(raw, 64)
+		if err != nil || parsed <= 0 || math.IsInf(parsed, 0) || math.IsNaN(parsed) {
+			return fmt.Errorf("invalid %s_RPS %q: must be a positive number", prefix, raw)
+		}
+		policy.RPS = parsed
+	}
+	if raw := getenv(prefix + "_BURST"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 {
+			return fmt.Errorf("invalid %s_BURST %q: must be an integer of at least 1", prefix, raw)
+		}
+		policy.Burst = parsed
+	}
+	return nil
 }

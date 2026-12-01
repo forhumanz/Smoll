@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/forhumanz/smoll/app/api/internal/decision"
+	"github.com/forhumanz/smoll/app/api/internal/ratelimit"
 	"github.com/forhumanz/smoll/app/api/internal/store"
 )
 
@@ -17,6 +18,12 @@ type Deps struct {
 	DemoMode bool
 	// AllowedOrigins are the browser origins allowed to call the API (CORS).
 	AllowedOrigins []string
+	// RateLimit, when non-nil, bounds the requests of each client IP. Nil
+	// disables rate limiting.
+	RateLimit *ratelimit.Limiter
+	// TrustProxy makes the rate limiter read the client IP from CF-Connecting-IP
+	// or X-Forwarded-For. Enable it only behind a trusted proxy.
+	TrustProxy bool
 }
 
 // NewRouter returns the HTTP handler exposing every route of the API.
@@ -36,5 +43,7 @@ func NewRouter(deps Deps) http.Handler {
 		mux.HandleFunc("POST /api/demo/reset", deps.handleDemoReset)
 		mux.HandleFunc("POST /api/demo/seed", deps.handleDemoSeed)
 	}
-	return withCORS(mux, deps.AllowedOrigins)
+	// CORS wraps the limiter so preflight requests are answered without a token,
+	// and so a 429 still carries the CORS headers the browser needs to read it.
+	return withCORS(withRateLimit(mux, deps.RateLimit, deps.TrustProxy), deps.AllowedOrigins)
 }

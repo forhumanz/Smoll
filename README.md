@@ -12,6 +12,7 @@
   <img src="https://badgen.net/badge/React/19/61DAFB" alt="React 19">
   <img src="https://badgen.net/badge/Vite/8/646CFF" alt="Vite 8">
   <img src="https://badgen.net/badge/license/AGPL%203.0/green" alt="License: AGPL-3.0">
+  <a href="https://github.com/forhumanz/Smoll/actions/workflows/ci.yml"><img src="https://github.com/forhumanz/Smoll/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 ---
