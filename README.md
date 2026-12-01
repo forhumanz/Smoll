@@ -67,6 +67,8 @@ One-time setup in the GitHub repository:
 - `CLOUDFLARE_ACCOUNT_ID` secret: your Cloudflare account ID.
 - `VITE_API_URL` variable: the public URL of the Go API. It is compiled into the browser bundle, so it is not a secret.
 
+If `VITE_API_URL` is missing, the workflow still deploys but adds a warning: the bundle falls back to `http://localhost:8080`. Once the variable is set, run the workflow manually on the existing tag (**Actions → Release → Run workflow**, input `v0.2.0`) to rebuild and redeploy without cutting a new release.
+
 To deploy by hand instead:
 
 ```bash

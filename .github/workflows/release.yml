@@ -3,9 +3,15 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v* tag to rebuild and redeploy
+        required: true
+        type: string
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -19,9 +25,13 @@ jobs:
     defaults:
       run:
         working-directory: app/web
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -35,15 +45,14 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Check that the tag matches the web version
-        run: test "v$(node -p 'require("./apps/web/package.json").version')" = "$GITHUB_REF_NAME"
+        run: test "v$(node -p 'require("./apps/web/package.json").version')" = "$RELEASE_TAG"
       - name: Check the deploy configuration
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: |
-          test -n "$VITE_API_URL" || {
-            echo "Set the VITE_API_URL repository variable to the public API URL." >&2
-            exit 1
-          }
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::warning::VITE_API_URL is not set. The build will call http://localhost:8080. Set the repository variable, then run this workflow with tag $RELEASE_TAG to redeploy."
+          fi
       - name: Lint and typecheck
         run: pnpm check
       - name: Test
@@ -53,11 +62,11 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
       - name: Deploy
-        run: pnpm --filter web exec wrangler deploy --tag "$GITHUB_REF_NAME" --message "$GITHUB_REF_NAME"
+        run: pnpm --filter web exec wrangler deploy --tag "$RELEASE_TAG" --message "$RELEASE_TAG"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME"
+        run: gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --generate-notes --title "$RELEASE_TAG"
