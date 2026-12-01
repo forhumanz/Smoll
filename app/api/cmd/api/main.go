@@ -17,6 +17,7 @@ import (
 	"github.com/forhumanz/smoll/app/api/internal/decision"
 	"github.com/forhumanz/smoll/app/api/internal/httpapi"
 	"github.com/forhumanz/smoll/app/api/internal/llm"
+	"github.com/forhumanz/smoll/app/api/internal/ratelimit"
 	"github.com/forhumanz/smoll/app/api/internal/shortlist"
 	"github.com/forhumanz/smoll/app/api/internal/store"
 )
@@ -64,6 +65,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	limiter, err := ratelimit.New(cfg.RateLimit)
+	if err != nil {
+		return fmt.Errorf("create rate limiter: %w", err)
+	}
 	memory := store.NewMemory()
 	decisions := decision.NewService(
 		completer,
@@ -71,8 +76,15 @@ func run() error {
 		rand.New(rand.NewPCG(demoSeed, 0)),
 	)
 	srv := &http.Server{
-		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.NewRouter(httpapi.Deps{Decisions: decisions, Store: memory, DemoMode: cfg.DemoMode, AllowedOrigins: cfg.AllowedOrigins}),
+		Addr: fmt.Sprintf(":%d", cfg.Port),
+		Handler: httpapi.NewRouter(httpapi.Deps{
+			Decisions:      decisions,
+			Store:          memory,
+			DemoMode:       cfg.DemoMode,
+			AllowedOrigins: cfg.AllowedOrigins,
+			RateLimit:      limiter,
+			TrustProxy:     cfg.TrustProxyHeaders,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
