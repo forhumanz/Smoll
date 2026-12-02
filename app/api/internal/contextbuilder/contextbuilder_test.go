@@ -83,6 +83,32 @@ func TestNormalizeAcceptsZeroSedentaryMinutes(t *testing.T) {
 	}
 }
 
+func TestNormalizeAcceptsValidWeather(t *testing.T) {
+	for _, w := range []string{"sunny", "cloudy", "rainy", "snowy", "stormy"} {
+		in := validContext()
+		in.Weather = w
+		got, err := Normalize(in)
+		if err != nil {
+			t.Fatalf("Normalize(weather=%s) error: %v", w, err)
+		}
+		if got.Weather != w {
+			t.Errorf("Weather = %q, want %q", got.Weather, w)
+		}
+	}
+}
+
+func TestNormalizeMapsEmptyWeatherToUnknown(t *testing.T) {
+	in := validContext()
+	in.Weather = ""
+	got, err := Normalize(in)
+	if err != nil {
+		t.Fatalf("Normalize() error: %v", err)
+	}
+	if got.Weather != contracts.Unknown {
+		t.Errorf("Weather = %q, want %q", got.Weather, contracts.Unknown)
+	}
+}
+
 func TestNormalizeRejectsInvalidValues(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -128,6 +154,11 @@ func TestNormalizeRejectsInvalidValues(t *testing.T) {
 			name:      "with_other_people not yes/no",
 			mutate:    func(c *contracts.Context) { c.WithOtherPeople = "sometimes" },
 			wantField: "with_other_people",
+		},
+		{
+			name:      "invalid weather value",
+			mutate:    func(c *contracts.Context) { c.Weather = "foggy" },
+			wantField: "weather",
 		},
 	}
 
