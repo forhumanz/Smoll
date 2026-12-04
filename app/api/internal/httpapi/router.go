@@ -16,7 +16,7 @@ type Deps struct {
 	Decisions *decision.Service
 	Store     store.Store
 	// Weather fetches current conditions; nil disables the /api/weather route.
-	Weather *weather.Client
+	Weather weather.Fetcher
 	// DemoMode registers the demo reset and seed routes. Without it they do not exist.
 	DemoMode bool
 	// AllowedOrigins are the browser origins allowed to call the API (CORS).

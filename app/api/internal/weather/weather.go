@@ -32,6 +32,13 @@ type Current struct {
 	FetchedAt   time.Time `json:"fetched_at"`
 }
 
+// Fetcher is anything that can return current weather by coordinates or city.
+// *Client and *CachedClient both implement it.
+type Fetcher interface {
+	FetchByCoords(ctx context.Context, lat, lon float64) (Current, error)
+	FetchByCity(ctx context.Context, city string) (Current, error)
+}
+
 // Client calls the Open-Meteo API. The zero value is not usable; use New.
 type Client struct {
 	httpClient *http.Client
