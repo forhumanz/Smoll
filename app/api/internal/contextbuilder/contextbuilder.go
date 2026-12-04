@@ -59,6 +59,9 @@ func Normalize(ctx contracts.Context) (contracts.Context, error) {
 	if out.Weather, err = normalizeEnum("weather", ctx.Weather, weatherValues); err != nil {
 		return contracts.Context{}, err
 	}
+	out.Hot = ctx.Hot
+	out.Cold = ctx.Cold
+	out.Windy = ctx.Windy
 
 	if ctx.SedentaryMinutes != nil && *ctx.SedentaryMinutes < 0 {
 		return contracts.Context{}, &ValidationError{

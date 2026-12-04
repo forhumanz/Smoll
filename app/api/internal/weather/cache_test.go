@@ -20,6 +20,7 @@ func newTestCachedClient(t *testing.T, ttl time.Duration) (*CachedClient, *atomi
 			"current": map[string]any{
 				"temperature_2m": 20.0,
 				"weather_code":   0,
+				"wind_speed_10m": 10.0,
 			},
 		})
 	}))

@@ -28,8 +28,46 @@ const (
 type Current struct {
 	Condition   Condition `json:"condition"`
 	Temperature float64   `json:"temperature_c"`
+	WindSpeed   float64   `json:"wind_speed_kmh"`
 	Description string    `json:"description"`
 	FetchedAt   time.Time `json:"fetched_at"`
+}
+
+// Signals holds the derived weather signals used by the decision pipeline.
+type Signals struct {
+	Condition        Condition `json:"condition"`
+	Temperature      float64   `json:"temperature_c"`
+	WindSpeed        float64   `json:"wind_speed_kmh"`
+	// Hot is true when temperature >= 30°C.
+	Hot bool `json:"hot"`
+	// Cold is true when temperature <= 5°C.
+	Cold bool `json:"cold"`
+	// Windy is true when wind speed >= 40 km/h.
+	Windy bool `json:"windy"`
+}
+
+// Signals derives the decision-relevant signals from a Current reading.
+func (c Current) Signals() Signals {
+	return Signals{
+		Condition:   c.Condition,
+		Temperature: c.Temperature,
+		WindSpeed:   c.WindSpeed,
+		Hot:         c.Temperature >= 30,
+		Cold:        c.Temperature <= 5,
+		Windy:       c.WindSpeed >= 40,
+	}
+}
+
+// IsOutdoorFriendly reports whether the condition allows outdoor actions.
+// Windy or stormy conditions also block outdoor actions.
+func (s Signals) IsOutdoorFriendly() bool {
+	if s.Condition == ConditionRainy || s.Condition == ConditionSnowy || s.Condition == ConditionStormy {
+		return false
+	}
+	if s.Windy {
+		return false
+	}
+	return true
 }
 
 // Fetcher is anything that can return current weather by coordinates or city.
@@ -62,7 +100,7 @@ func (c *Client) FetchByCoords(ctx context.Context, lat, lon float64) (Current, 
 	v := url.Values{}
 	v.Set("latitude", fmt.Sprintf("%.4f", lat))
 	v.Set("longitude", fmt.Sprintf("%.4f", lon))
-	v.Set("current", "temperature_2m,weather_code")
+	v.Set("current", "temperature_2m,weather_code,wind_speed_10m")
 	return c.fetch(ctx, v)
 }
 
@@ -123,6 +161,7 @@ type openMeteoResponse struct {
 	Current struct {
 		Temperature float64 `json:"temperature_2m"`
 		WeatherCode int     `json:"weather_code"`
+		WindSpeed   float64 `json:"wind_speed_10m"`
 	} `json:"current"`
 }
 
@@ -148,6 +187,7 @@ func (c *Client) fetch(ctx context.Context, v url.Values) (Current, error) {
 	return Current{
 		Condition:   cond,
 		Temperature: result.Current.Temperature,
+		WindSpeed:   result.Current.WindSpeed,
 		Description: desc,
 		FetchedAt:   time.Now(),
 	}, nil

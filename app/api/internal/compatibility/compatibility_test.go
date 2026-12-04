@@ -16,6 +16,7 @@ func unknownContext() contracts.Context {
 		RecentActivity:  contracts.Unknown,
 		OutdoorAccess:   contracts.Unknown,
 		WithOtherPeople: contracts.Unknown,
+		Weather:         contracts.Unknown,
 	}
 }
 
@@ -208,5 +209,52 @@ func TestFilterAllowsOutdoorActionWhenWeatherIsGood(t *testing.T) {
 		if got := len(Filter(ctx, []contracts.Action{outdoorOnly}).Admissible); got != 1 {
 			t.Errorf("weather=%s: admissible = %d, want 1", weather, got)
 		}
+	}
+}
+
+func TestFilterRejectsOutdoorActionWhenWindy(t *testing.T) {
+	outdoorOnly := contracts.Action{ID: "walk_outdoor", Location: []string{"outdoors"}}
+
+	ctx := unknownContext()
+	ctx.OutdoorAccess = "yes"
+	ctx.Weather = "sunny"
+	ctx.Windy = true
+
+	result := Filter(ctx, []contracts.Action{outdoorOnly})
+	if len(result.Admissible) != 0 {
+		t.Error("outdoor-only action admitted despite windy=true")
+	}
+}
+
+func TestFilterRejectsIntenseOutdoorWhenHot(t *testing.T) {
+	intense := contracts.Action{ID: "sprint", Location: []string{"outdoors"}, Intensity: "medium"}
+	gentle := contracts.Action{ID: "walk", Location: []string{"outdoors"}, Intensity: "low"}
+
+	ctx := unknownContext()
+	ctx.OutdoorAccess = "yes"
+	ctx.Weather = "sunny"
+	ctx.Hot = true
+
+	result := Filter(ctx, []contracts.Action{intense, gentle})
+	ids := actionIDs(result.Admissible)
+	if slices.Contains(ids, "sprint") {
+		t.Error("medium-intensity outdoor action admitted when hot=true")
+	}
+	if !slices.Contains(ids, "walk") {
+		t.Error("low-intensity outdoor action should still be admissible when hot=true")
+	}
+}
+
+func TestFilterRejectsIntenseOutdoorWhenCold(t *testing.T) {
+	intense := contracts.Action{ID: "sprint", Location: []string{"outdoors"}, Intensity: "medium"}
+
+	ctx := unknownContext()
+	ctx.OutdoorAccess = "yes"
+	ctx.Weather = "cloudy"
+	ctx.Cold = true
+
+	result := Filter(ctx, []contracts.Action{intense})
+	if len(result.Admissible) != 0 {
+		t.Error("medium-intensity outdoor action admitted when cold=true")
 	}
 }
