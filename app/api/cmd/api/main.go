@@ -20,6 +20,7 @@ import (
 	"github.com/forhumanz/smoll/app/api/internal/ratelimit"
 	"github.com/forhumanz/smoll/app/api/internal/shortlist"
 	"github.com/forhumanz/smoll/app/api/internal/store"
+	"github.com/forhumanz/smoll/app/api/internal/weather"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -69,6 +70,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("create rate limiter: %w", err)
 	}
+	weatherClient := weather.New(nil, "")
 	memory := store.NewMemory()
 	decisions := decision.NewService(
 		completer,
@@ -80,6 +82,7 @@ func run() error {
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			Decisions:      decisions,
 			Store:          memory,
+			Weather:        weatherClient,
 			DemoMode:       cfg.DemoMode,
 			AllowedOrigins: cfg.AllowedOrigins,
 			RateLimit:      limiter,

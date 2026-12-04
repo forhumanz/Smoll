@@ -55,8 +55,14 @@ func rejectionReason(ctx contracts.Context, a contracts.Action) string {
 	if len(a.Equipment) != 0 {
 		return "requires equipment, which activities must not need"
 	}
-	if !slices.Contains(a.Location, "indoors") && ctx.OutdoorAccess != "yes" {
-		return "outdoors only, and outdoor_access is not yes"
+	outdoorOnly := !slices.Contains(a.Location, "indoors")
+	if outdoorOnly {
+		if ctx.OutdoorAccess != "yes" {
+			return "outdoors only, and outdoor_access is not yes"
+		}
+		if !outdoorWeatherAllowed(ctx.Weather) {
+			return "outdoors only, and the weather is " + ctx.Weather
+		}
 	}
 	for _, c := range a.Constraints {
 		switch c {
@@ -69,4 +75,16 @@ func rejectionReason(ctx contracts.Context, a contracts.Action) string {
 		}
 	}
 	return ""
+}
+
+// outdoorWeatherAllowed reports whether the weather condition permits
+// outdoor-only actions. Unknown weather never blocks outdoor actions
+// (the caller decides via outdoor_access); only explicit bad weather does.
+func outdoorWeatherAllowed(weather string) bool {
+	switch weather {
+	case "rainy", "snowy", "stormy":
+		return false
+	default:
+		return true
+	}
 }

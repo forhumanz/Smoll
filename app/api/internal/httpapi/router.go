@@ -8,12 +8,15 @@ import (
 	"github.com/forhumanz/smoll/app/api/internal/decision"
 	"github.com/forhumanz/smoll/app/api/internal/ratelimit"
 	"github.com/forhumanz/smoll/app/api/internal/store"
+	"github.com/forhumanz/smoll/app/api/internal/weather"
 )
 
 // Deps are the services the routes need.
 type Deps struct {
 	Decisions *decision.Service
 	Store     store.Store
+	// Weather fetches current conditions; nil disables the /api/weather route.
+	Weather *weather.Client
 	// DemoMode registers the demo reset and seed routes. Without it they do not exist.
 	DemoMode bool
 	// AllowedOrigins are the browser origins allowed to call the API (CORS).
@@ -35,6 +38,9 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("GET /health", handleHealth)
 	mux.HandleFunc("GET /api/actions", handleActions)
 	mux.HandleFunc("GET /api/demo/config", handleDemoConfig)
+	if deps.Weather != nil {
+		mux.HandleFunc("GET /api/weather", handleWeather(deps.Weather))
+	}
 	mux.HandleFunc("POST /api/decision", deps.handleDecision)
 	mux.HandleFunc("POST /api/feedback", deps.handleFeedback)
 	mux.HandleFunc("GET /api/history", deps.handleHistory)

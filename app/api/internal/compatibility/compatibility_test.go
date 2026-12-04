@@ -178,3 +178,35 @@ func TestFilterRejectsActionWithoutLocation(t *testing.T) {
 		t.Errorf("rejection = %+v, want one rejection with reason", result.Rejected)
 	}
 }
+
+func TestFilterRejectsOutdoorActionWhenWeatherIsBad(t *testing.T) {
+	outdoorOnly := contracts.Action{ID: "walk_outdoor", Location: []string{"outdoors"}}
+
+	for _, weather := range []string{"rainy", "snowy", "stormy"} {
+		ctx := unknownContext()
+		ctx.OutdoorAccess = "yes"
+		ctx.Weather = weather
+
+		result := Filter(ctx, []contracts.Action{outdoorOnly})
+		if len(result.Admissible) != 0 {
+			t.Errorf("weather=%s: outdoor-only action admitted despite bad weather", weather)
+		}
+		if len(result.Rejected) != 1 {
+			t.Errorf("weather=%s: rejected count = %d, want 1", weather, len(result.Rejected))
+		}
+	}
+}
+
+func TestFilterAllowsOutdoorActionWhenWeatherIsGood(t *testing.T) {
+	outdoorOnly := contracts.Action{ID: "walk_outdoor", Location: []string{"outdoors"}}
+
+	for _, weather := range []string{"sunny", "cloudy", contracts.Unknown} {
+		ctx := unknownContext()
+		ctx.OutdoorAccess = "yes"
+		ctx.Weather = weather
+
+		if got := len(Filter(ctx, []contracts.Action{outdoorOnly}).Admissible); got != 1 {
+			t.Errorf("weather=%s: admissible = %d, want 1", weather, got)
+		}
+	}
+}

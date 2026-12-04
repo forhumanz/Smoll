@@ -33,6 +33,10 @@ type Context struct {
 	RecentActivity   string `json:"recent_activity"`
 	OutdoorAccess    string `json:"outdoor_access"`
 	WithOtherPeople  string `json:"with_other_people"`
+	// Weather is the current outdoor condition: "sunny", "cloudy", "rainy",
+	// "snowy", "stormy" or "unknown". When it is rainy, snowy or stormy,
+	// outdoor-only actions are rejected even if outdoor_access is "yes".
+	Weather string `json:"weather,omitempty"`
 }
 
 // DecisionRequest is the payload of POST /api/decision.
@@ -194,4 +198,14 @@ type DemoOption struct {
 type DemoConfig struct {
 	Contexts []DemoOption `json:"contexts"`
 	Personas []DemoOption `json:"personas"`
+}
+
+// WeatherResponse is the payload of GET /api/weather.
+type WeatherResponse struct {
+	Condition   string  `json:"condition"`
+	Temperature float64 `json:"temperature_c"`
+	Description string  `json:"description"`
+	// OutdoorFriendly is true when the condition allows outdoor actions.
+	OutdoorFriendly bool   `json:"outdoor_friendly"`
+	FetchedAt       string `json:"fetched_at"`
 }
