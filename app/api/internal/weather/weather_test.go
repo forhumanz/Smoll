@@ -52,14 +52,15 @@ func TestConditionIsOutdoorFriendly(t *testing.T) {
 
 func TestFetchByCoords(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("current") != "temperature_2m,weather_code" {
+		if r.URL.Query().Get("current") != "temperature_2m,weather_code,wind_speed_10m" {
 			t.Errorf("unexpected current param: %s", r.URL.Query().Get("current"))
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
 			"current": map[string]any{
-				"temperature_2m": 22.5,
-				"weather_code":   0,
+				"temperature_2m":   22.5,
+				"weather_code":     0,
+				"wind_speed_10m":   15.0,
 			},
 		})
 	}))
@@ -76,6 +77,9 @@ func TestFetchByCoords(t *testing.T) {
 	if got.Temperature != 22.5 {
 		t.Errorf("Temperature = %f, want 22.5", got.Temperature)
 	}
+	if got.WindSpeed != 15.0 {
+		t.Errorf("WindSpeed = %f, want 15.0", got.WindSpeed)
+	}
 }
 
 func TestFetchByCoordsError(t *testing.T) {
@@ -88,5 +92,55 @@ func TestFetchByCoordsError(t *testing.T) {
 	_, err := client.FetchByCoords(context.Background(), 0, 0)
 	if err == nil {
 		t.Fatal("expected error for status 500")
+	}
+}
+
+func TestSignals(t *testing.T) {
+	tests := []struct {
+		name    string
+		current Current
+		want    Signals
+	}{
+		{
+			name:    "hot and sunny",
+			current: Current{Condition: ConditionSunny, Temperature: 32, WindSpeed: 10},
+			want:    Signals{Condition: ConditionSunny, Temperature: 32, WindSpeed: 10, Hot: true},
+		},
+		{
+			name:    "cold and windy",
+			current: Current{Condition: ConditionCloudy, Temperature: 2, WindSpeed: 50},
+			want:    Signals{Condition: ConditionCloudy, Temperature: 2, WindSpeed: 50, Cold: true, Windy: true},
+		},
+		{
+			name:    "mild",
+			current: Current{Condition: ConditionSunny, Temperature: 20, WindSpeed: 15},
+			want:    Signals{Condition: ConditionSunny, Temperature: 20, WindSpeed: 15},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := tt.current.Signals()
+			if got.Hot != tt.want.Hot || got.Cold != tt.want.Cold || got.Windy != tt.want.Windy {
+				t.Errorf("Signals() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSignalsIsOutdoorFriendly(t *testing.T) {
+	tests := []struct {
+		name string
+		s    Signals
+		want bool
+	}{
+		{"sunny calm", Signals{Condition: ConditionSunny}, true},
+		{"rainy", Signals{Condition: ConditionRainy}, false},
+		{"windy sunny", Signals{Condition: ConditionSunny, Windy: true}, false},
+		{"stormy", Signals{Condition: ConditionStormy}, false},
+	}
+	for _, tt := range tests {
+		if got := tt.s.IsOutdoorFriendly(); got != tt.want {
+			t.Errorf("%s: IsOutdoorFriendly() = %v, want %v", tt.name, got, tt.want)
+		}
 	}
 }

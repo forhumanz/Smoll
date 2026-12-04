@@ -37,6 +37,13 @@ type Context struct {
 	// "snowy", "stormy" or "unknown". When it is rainy, snowy or stormy,
 	// outdoor-only actions are rejected even if outdoor_access is "yes".
 	Weather string `json:"weather,omitempty"`
+	// Hot is true when the temperature is >= 30°C.
+	Hot bool `json:"hot,omitempty"`
+	// Cold is true when the temperature is <= 5°C.
+	Cold bool `json:"cold,omitempty"`
+	// Windy is true when the wind speed is >= 40 km/h. Windy blocks
+	// outdoor-only actions even when the sky is clear.
+	Windy bool `json:"windy,omitempty"`
 }
 
 // DecisionRequest is the payload of POST /api/decision.
@@ -204,8 +211,15 @@ type DemoConfig struct {
 type WeatherResponse struct {
 	Condition   string  `json:"condition"`
 	Temperature float64 `json:"temperature_c"`
+	WindSpeed   float64 `json:"wind_speed_kmh"`
 	Description string  `json:"description"`
 	// OutdoorFriendly is true when the condition allows outdoor actions.
 	OutdoorFriendly bool   `json:"outdoor_friendly"`
-	FetchedAt       string `json:"fetched_at"`
+	// Signals derived from the raw reading, for the decision pipeline.
+	Hot   bool `json:"hot"`
+	Cold  bool `json:"cold"`
+	Windy bool `json:"windy"`
+	// Weather is the condition string accepted by the decision context.
+	Weather       string `json:"weather"`
+	FetchedAt     string `json:"fetched_at"`
 }

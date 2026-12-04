@@ -63,6 +63,16 @@ func rejectionReason(ctx contracts.Context, a contracts.Action) string {
 		if !outdoorWeatherAllowed(ctx.Weather) {
 			return "outdoors only, and the weather is " + ctx.Weather
 		}
+		if ctx.Windy {
+			return "outdoors only, and it is too windy"
+		}
+	}
+	// Extreme temperatures make intense outdoor actions inadvisable.
+	if outdoorOnly && ctx.Hot && a.Intensity == "medium" {
+		return "outdoors only with medium intensity, and it is too hot"
+	}
+	if outdoorOnly && ctx.Cold && a.Intensity == "medium" {
+		return "outdoors only with medium intensity, and it is too cold"
 	}
 	for _, c := range a.Constraints {
 		switch c {

@@ -12,7 +12,7 @@ import (
 //   - ?lat=48.8566&lon=2.3522  (coordinates)
 //   - ?city=Paris               (city name, resolved via geocoding)
 // At least one of the two must be provided.
-func handleWeather(client *weather.Client) http.HandlerFunc {
+func handleWeather(client weather.Fetcher) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		latStr := q.Get("lat")
@@ -43,11 +43,17 @@ func handleWeather(client *weather.Client) http.HandlerFunc {
 			return
 		}
 
+		signals := current.Signals()
 		resp := contracts.WeatherResponse{
 			Condition:       string(current.Condition),
 			Temperature:     current.Temperature,
+			WindSpeed:       current.WindSpeed,
 			Description:     current.Description,
-			OutdoorFriendly: current.Condition.IsOutdoorFriendly(),
+			OutdoorFriendly: signals.IsOutdoorFriendly(),
+			Hot:             signals.Hot,
+			Cold:            signals.Cold,
+			Windy:           signals.Windy,
+			Weather:         string(current.Condition),
 			FetchedAt:       current.FetchedAt.Format("2006-01-02T15:04:05Z07:00"),
 		}
 		writeJSON(w, http.StatusOK, resp)
