@@ -70,7 +70,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("create rate limiter: %w", err)
 	}
-	weatherClient := weather.NewCached(weather.New(nil, ""), 0)
+	weatherClient := weather.NewCached(weather.New(nil, ""), 0, 0)
 	memory := store.NewMemory()
 	decisions := decision.NewService(
 		completer,
